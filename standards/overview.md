@@ -12,6 +12,7 @@ The rules every task follows, in every session. An agent reads them before anyth
 - [Always Work From A Plan](behavior/always-work-from-a-plan.md)
 - [Docs Are Hierarchical, Explicit And Short](docs/docs-are-hierarchical-explicit-and-short.md)
 - [Docs State Knowledge](docs/docs-state-knowledge.md)
+- [Every Product Is Made To Last](behavior/every-product-is-made-to-last.md)
 - [General Working Rules](behavior/general-working-rules.md)
 - [Normal Dashes](behavior/normal-dashes.md)
 - [Prose Style](behavior/prose-style.md)

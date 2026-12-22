@@ -50,3 +50,4 @@ A list of parts in words hides that nobody has seen the product. Each part is th
 
 - [Concepts Come Before The Design](concepts-come-before-the-design.md)
 - [Design By Decomposition](design-by-decomposition.md)
+- [Every Product Is Made To Last](every-product-is-made-to-last.md)
