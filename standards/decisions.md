@@ -21,6 +21,7 @@ Why the project follows coentrify the way it does. The state of every standard i
 - Behavior, Docs and Security come with every project.
 - Code, Scripts, Tests, E2E, Web and UI fit the stack: Node scripts, one page and its browser tests.
 - Commits is adopted whole, No Attribution included.
+- Of Architecture, Adopt, Configure, Override and Folder Concerns are adopted, since storage has one layer with two forms.
 - Of Reporting, The Proof Ladder is adopted, since a post in Studio stands on one of its rungs.
 - Of Tests, E2E, Tooling, UI and Web, the standards for games, component libraries, SCSS, mock layers and wikis are left out.
 
@@ -29,7 +30,8 @@ Why the project follows coentrify the way it does. The state of every standard i
 - Git, Keep Dependencies Current and a pipeline that runs the checks: look again when Studio goes on npm.
 - User Test Files: look again when others than the director use Studio.
 - AI: look again when a voice model joins the page.
-- Architecture and TypeScript: look again when the script grows past one application, or moves to TypeScript.
+- App-Shield, UI Components First, UI Component Design and UI Styleguide: the page is one file without a build. Look again when it is split into components.
+- TypeScript: look again when the format is shared with code outside this repository.
 - Per-Feature Overview Test: look again when a release needs a reel.
 - A wiki: the docs are a few pages, and GitHub shows them.
 

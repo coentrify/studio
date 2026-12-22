@@ -201,7 +201,8 @@
       "never-obscure-information-the-user-needs": "tracked",
       "ui-craft-terms": "tracked",
       "visual-grouping": "tracked",
-      "walk-the-users-journey": "tracked"
+      "walk-the-users-journey": "tracked",
+      "ui-variants-by-function-not-by-color": "tracked"
     },
     "web": {
       "always-use-design-tokens-for-colors": "tracked",
@@ -209,6 +210,11 @@
       "hidden-attribute-loses-to-display": "tracked",
       "transitions-only-on-user-toggle": "tracked",
       "web-craft-terms": "tracked"
+    },
+    "architecture": {
+      "adopt-configure-override": "tracked",
+      "folder-concerns": "tracked",
+      "architecture-craft-terms": "tracked"
     }
   },
   "checks": {

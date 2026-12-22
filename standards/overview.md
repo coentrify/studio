@@ -23,6 +23,7 @@ The rules every task follows, in every session. An agent reads them before anyth
 
 Every module has an overview of its own standards.
 
+- [Architecture](architecture/overview.md) - patterns that cut across a codebase
 - [Behavior](behavior/overview.md) - how an agent works and what an agent checks
 - [Code](code/overview.md) - rules that hold in any language
 - [Commits](commits/overview.md) - how work is committed
