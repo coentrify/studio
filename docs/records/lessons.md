@@ -19,3 +19,13 @@
 - Ten higher: each answer of the stand-in taken from one run of the real tool first
 - Change: docs/workspace/testing.md, a stand-in answers what the real tool was seen to answer
 - Judged: open
+
+## Review Fixes
+
+- Written: 2026-12-22 02:17, by studio-session
+- Score: 82
+- Happened: a fresh agent found 8 faults that 41 passing tests did not, and the fix of one of them brought a ninth, a clean that failed halfway and left files behind
+- Cause: no case let a store fail in the middle of a removal, so only the way that works was checked
+- Ten higher: a case with a failing store written before the removal was changed
+- Change: docs/workspace/testing.md, a call that writes more than once has a case that fails between the writes
+- Judged: open

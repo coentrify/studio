@@ -15,6 +15,8 @@ How Studio is checked, and what runs when.
 - `npm run lint` - the scripts and the tests
 - `npm test` - all of them
 
+A call that writes more than once has a case in which the store fails between the writes, and the next call finishes the work.
+
 The page tests and the mailbox tests take about 30 seconds each in a cloud container, and the others a few seconds.
 
 ## On A Commit
