@@ -7,8 +7,8 @@ const MEDIA_CAP = 100_000_000;
 const LOOPBACK = ['localhost', '127.0.0.1'];
 
 // Node takes a proxy from the environment only when told to as it starts, so behind one the call starts itself again.
-export function isHandedOver() {
-  if (!process.env.HTTPS_PROXY || process.env.NODE_USE_ENV_PROXY !== undefined) {
+export function isHandedOver(address) {
+  if (address?.startsWith('http://') || !process.env.HTTPS_PROXY || process.env.NODE_USE_ENV_PROXY !== undefined) {
     return false;
   }
   const { status } = spawnSync(process.execPath, process.argv.slice(1), { stdio: 'inherit', env: { ...process.env, NODE_USE_ENV_PROXY: '1' } });

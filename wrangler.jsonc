@@ -1,0 +1,15 @@
+// The online mailbox. As it stands here it runs on this machine alone, in Cloudflare's emulator. The setup writes the
+// director's own form of it, with the number of their database, to wrangler.online.jsonc, which git ignores.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "coentrify-studio",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false,
+  "d1_databases": [{ "binding": "DB", "database_name": "coentrify-studio", "database_id": "local", "migrations_dir": "migrations" }],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "coentrify-studio" }],
+  // R2 holds 10 GB for free and bills what comes after, so the mailbox takes no more media past this.
+  "vars": { "STORAGE_CAP_GB": 9 }
+}

@@ -37,6 +37,7 @@ Why the project follows coentrify the way it does. The state of every standard i
 
 ## Tools
 
+- The emulator of Cloudflare, wrangler, is a development dependency, so the mailbox is tested without an account.
 - The git hooks stand in `.githooks/`, turned on by `npm run install:hooks`. A `prepare` script, as husky uses, would make npm install every development dependency for each project that runs Studio from GitHub.
 - The checks run on the commit that reaches them, page tests included, since no pipeline runs them after.
 - ESLint and commitlint hold the rules of Code, Scripts and Commits that code can check.

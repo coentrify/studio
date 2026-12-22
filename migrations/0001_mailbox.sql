@@ -1,0 +1,10 @@
+CREATE TABLE projects (number INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, name TEXT NOT NULL, said INTEGER NOT NULL DEFAULT 0, read INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE records (project TEXT NOT NULL, id INTEGER NOT NULL, is_shown INTEGER NOT NULL, at TEXT NOT NULL, record TEXT NOT NULL, PRIMARY KEY (project, id)) WITHOUT ROWID;
+CREATE TABLE comments (number INTEGER PRIMARY KEY, project TEXT NOT NULL, comment TEXT NOT NULL);
+CREATE INDEX comments_of_project ON comments (project, number);
+CREATE TABLE looks (number INTEGER PRIMARY KEY, project TEXT NOT NULL, look TEXT NOT NULL);
+CREATE INDEX looks_of_project ON looks (project, number);
+CREATE TABLE media (project TEXT NOT NULL, name TEXT NOT NULL, size INTEGER NOT NULL, PRIMARY KEY (project, name)) WITHOUT ROWID;
+CREATE TABLE keys (name TEXT PRIMARY KEY, role TEXT NOT NULL CHECK (role IN ('director', 'agent')), hash TEXT NOT NULL UNIQUE) WITHOUT ROWID;
+CREATE TABLE feed (version INTEGER NOT NULL);
+INSERT INTO feed (version) VALUES (1);

@@ -11,6 +11,14 @@ What Studio does. The director only looks and reacts, and Studio works out where
 - A verdict goes back to the project it is about, so each project's agent reads only its own.
 - The things of a project stand together, the project with the newest thing first.
 
+## The Mailbox
+
+- The same page also stands online, so the director judges from any device, and an agent in the cloud posts to it.
+- The director signs in with a key, once per device. Each agent has a key of its own, which posts and reads what was said, and opens neither the page nor its media.
+- Whoever comes without a key gets the page that asks for one, and nothing else. A key is taken back at once.
+- A post shows once all of its media arrived.
+- The setup is in [The Mailbox](workspace/mailbox.md).
+
 ## The Page
 
 - The project stands on the left: a folder per tag, the things in it, and an archive of what is done. The thing on screen is lit up in it, and a tap goes to any of them. On a phone it slides in from a button.
@@ -54,7 +62,7 @@ What Studio does. The director only looks and reacts, and Studio works out where
 - The posts, copies of their media, the comments and the looks stand in `.studio/` at the root of the project. The folder ignores itself in git.
 - A still takes a PNG, JPEG or WebP, a sound an MP3 or WAV, and a walkthrough an MP4 or WebM, and the other rungs either of those or a 3D model as GLB. MP4 in H.264 plays in every browser.
 - The 3D view loads Three.js from a public address, so it needs the network. Everything else works without.
-- The page answers on this machine alone, by `localhost`, and only the page itself can write.
+- On this machine the page answers this machine alone, by `localhost`, and only the page itself can write.
 - A removed thing leaves the page and takes the media of every take with it, for good. What was said about it stays. A dropped thing only leaves the page.
 - An exported page hosted as a Claude artifact keeps its comments and looks in the artifact's own database, in the collections `comments` and `looks`. The artifact declares `db`, `dictation` and `tts`, and the agent reads the comments there.
 
@@ -79,6 +87,12 @@ What Studio does. The director only looks and reacts, and Studio works out where
 - A look is kept with its moment.
 - An export holds the page, the newest takes, the ones before and their media, and refuses a folder that exists.
 - A request by another host name refuses.
+- In the mailbox, an agent posts, the director judges in a browser, the agent hears it, and a removed thing is gone from storage.
+- In the mailbox, no key, a wrong one, one taken back and one of the other kind open nothing, media included.
+- In the mailbox, another site writes nothing and signs nobody in.
+- In the mailbox, a post shows once its media arrived, and agents posting at once get a number each.
+- A full mailbox takes no more media.
+- The setup makes only what is missing.
 - In a browser, the wheel scrolls the page over a model the pointer only rests on, and zooms one the pointer was moved onto.
 - In a browser, a good thing goes to the archive and comes back, a version is picked with one button, and an order is told from a remark.
 - In a browser, All holds every project with a name and a color each, the control shows one alone, and a reload stays there.

@@ -24,10 +24,15 @@ npx github:coentrify/studio comments --wait 30
 
 The posts and what was said stay on your machine, in `.studio/`, which git ignores. The page holds every project you post from, in one feed.
 
+## From Any Device
+
+The same page can stand online on your own Cloudflare account, where agents in the cloud post to it too. How is in [The Mailbox](docs/workspace/mailbox.md).
+
 ## Docs
 
 - [Studio](docs/overview.md) - what it does
 - [Commands](docs/workspace/commands.md) - what the command line takes
+- [The Mailbox](docs/workspace/mailbox.md) - Studio online, its keys and its limits
 - [For Agents](docs/for-agents.md) - how to show work, and what to do with a verdict
 - [Plan](docs/development/plan.md) - what comes next
 - [Ideas](docs/ideas/dump.md) - where it could go

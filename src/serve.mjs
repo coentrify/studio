@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { DIRECTOR, json, respond } from './web.mjs';
+import { json, respond } from './web.mjs';
 
 const LOCAL = '127.0.0.1';
 
@@ -15,7 +15,7 @@ function requestOf({ method, url, headers }, body) {
 async function answer(incoming, outgoing, port, options) {
   // A page elsewhere can point a name of its own at this machine, so only the machine's own names are answered.
   const isOwn = [`localhost:${port}`, `${LOCAL}:${port}`].includes(incoming.headers.host);
-  const response = isOwn ? await respond(requestOf(incoming, incoming), { ...options, role: DIRECTOR }) : json({ error: 'the feed answers on localhost alone' }, 403);
+  const response = isOwn ? await respond(requestOf(incoming, incoming), options) : json({ error: 'the feed answers on localhost alone' }, 403);
   outgoing.writeHead(response.status, Object.fromEntries(response.headers));
   if (response.body === null) {
     outgoing.end();

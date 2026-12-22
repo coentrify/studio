@@ -5,6 +5,7 @@ What the command line takes. Each call runs from the root of the project whose w
 - Showing Work - post, drop, remove and clean
 - Hearing Back - comments and looks
 - The Page - serve and export
+- Online - the same calls on the mailbox
 
 ## Showing Work
 
@@ -24,3 +25,8 @@ What the command line takes. Each call runs from the root of the project whose w
 - `studio serve [--port <port>]` serves the page with every project on this machine, on port 4747 without one.
 - `studio export <folder>` writes the page, this project's takes and their media as files, for a place that hosts pages.
 - The list of projects stands in `.coentrify-studio/` in the home folder, or in the folder `STUDIO_HOME` names.
+
+## Online
+
+- With the mailbox's address in `STUDIO_MAILBOX`, the calls under Showing Work and Hearing Back go there ([The Mailbox](mailbox.md)).
+- `studio serve` and `studio export` always work on this machine.

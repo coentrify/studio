@@ -792,7 +792,10 @@ for (const by of ['wheel', 'touchmove']) addEventListener(by, stop, { passive: t
 
 let drawn = '';
 async function load() {
-  const text = await fetch('feed.json', { cache: 'no-cache' }).then((answer) => (answer.ok ? answer.text() : drawn)).catch(() => drawn);
+  const answer = await fetch('feed.json', { cache: 'no-cache' }).catch(() => undefined);
+  // A key that was taken back opens nothing, so the page gives way to the one that asks for a key.
+  if (answer?.status === 401 && !unsent.length) { location.reload(); return; }
+  const text = answer?.ok ? await answer.text() : drawn;
   if (!text || text === drawn) return;
   drawn = text;
   const feed = JSON.parse(text);

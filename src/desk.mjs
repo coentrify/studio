@@ -31,12 +31,19 @@ export async function drop(store, project, thing) {
 export async function remove(store, project, what) {
   const takes = takesOf(await store.records(project), what);
   const last = takes.findLast(({ dropped }) => !dropped);
-  if (last === undefined || takes.at(-1).removed) {
+  const media = [];
+  for (const file of takes.flatMap((take) => take.media)) {
+    if ((await store.sizeOf(project, file)) !== undefined) {
+      media.push(file);
+    }
+  }
+  if (last === undefined || (takes.at(-1).removed && media.length === 0)) {
     throw new Refusal(what.thing === undefined ? `no post ${what.post} to remove` : `no post holds the thing "${what.thing}"`);
   }
-  // The record comes first, so a run that stops halfway leaves media no page shows, and never a page without its media.
-  await store.addRecord(project, endOf(last, true));
-  const media = takes.flatMap((take) => take.media);
+  // The record comes first, so a run that stops halfway leaves media no page shows, which the next one removes.
+  if (!takes.at(-1).removed) {
+    await store.addRecord(project, endOf(last, true));
+  }
   await store.deleteMedia(project, media);
   return { title: last.title, files: media.length };
 }
@@ -54,9 +61,12 @@ export async function clean(store, project, days) {
 
 // The comments no call has read before, or all of them, each with its post's title.
 export async function readComments(store, project, isAll) {
+  const { said, read } = await store.heard(project);
+  if (!isAll && said <= read) {
+    return [];
+  }
   const every = await store.comments(project);
   const titles = await titlesOf(store, project);
-  const read = await store.read(project);
   if (every.length > read) {
     await store.markRead(project, every.length);
   }

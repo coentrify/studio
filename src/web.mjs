@@ -2,14 +2,13 @@
 // and the online mailbox both answer through here, each with its own store.
 import { feedOf, isOptionOf, parseAddress, parseComment, typeOf } from './format.mjs';
 
-export const DIRECTOR = 'director';
-export const AGENT = 'agent';
 const BODY_CAP = 20_000;
 const RANGE = /^bytes=(\d+)-(\d*)$/;
 const PAGE_POLICY =
   "default-src 'none'; img-src 'self' blob: data:; media-src 'self'; connect-src 'self' blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.180.0/; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
 
-const SAFE = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' };
+// Under a stricter policy for the referrer a browser names no origin with a form, and the sign-in needs it.
+const SAFE = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin' };
 export const html = (text, status = 200, headers = {}) => new Response(text, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': PAGE_POLICY, ...SAFE, ...headers } });
 export const json = (value, status = 200, headers = {}) => new Response(JSON.stringify(value), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...SAFE, ...headers } });
 
@@ -85,12 +84,12 @@ async function take(request, store, isComment) {
   return json({ ...taken, post: body.post }, 201);
 }
 
-// The answer to a request of the director's or of an agent's, or nothing where the path is none of the page's.
-export async function respond(request, { store, page, role }) {
+// The answer to a request of the director's. Whoever calls this knows that it is.
+export async function respond(request, { store, page }) {
   const { pathname } = new URL(request.url);
   const isWrite = pathname === '/comments' || pathname === '/looks';
   if (request.method === 'POST' && isWrite) {
-    return role === DIRECTOR ? take(request, store, pathname === '/comments') : json({ error: 'a verdict is the director\'s' }, 403);
+    return take(request, store, pathname === '/comments');
   }
   if (request.method !== 'GET') {
     return json({ error: 'no such call' }, 405);

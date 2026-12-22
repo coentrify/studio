@@ -100,9 +100,10 @@ export class FolderStore {
     append(this.#path(project, LOOKS), look);
   }
 
-  async read(project) {
+  // How many comments there are, and how many a call has read.
+  async heard(project) {
     const path = this.#path(project, READ);
-    return existsSync(path) ? Number(readFileSync(path, 'utf8')) : 0;
+    return { said: (await this.comments(project)).length, read: existsSync(path) ? Number(readFileSync(path, 'utf8')) : 0 };
   }
 
   async markRead(project, count) {

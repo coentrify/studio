@@ -194,8 +194,9 @@ async function main() {
     await HERE[command](values, rest[0]);
     return;
   }
-  const isOnline = Boolean(process.env.STUDIO_MAILBOX);
-  if (isOnline && isHandedOver()) {
+  const address = process.env.STUDIO_MAILBOX;
+  const isOnline = Boolean(address);
+  if (isOnline && isHandedOver(address)) {
     return;
   }
   try {

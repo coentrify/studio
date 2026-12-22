@@ -30,8 +30,9 @@ test('a commit runs the checks its files reach', () => {
   const code = ['lint:docs', 'lint', 'test:hygiene', 'test:script'];
   assert.deepEqual(reached(['docs/overview.md']), ['lint:docs']);
   assert.deepEqual(reached(['tests/studio.test.mjs']), code);
-  assert.deepEqual(reached(['docs/overview.md', 'src/page/index.html']), [...code, 'test:page']);
+  assert.deepEqual(reached(['docs/overview.md', 'src/page/index.html']), [...code, 'test:page', 'test:mailbox']);
   assert.deepEqual(reached(['tests/browser.mjs']), [...code, 'test:page']);
   assert.deepEqual(reached(['example/media/inn.glb']), ['lint:docs', 'test:page']);
-  assert.deepEqual(reached(['package-lock.json']), [...code, 'test:page']);
+  assert.deepEqual(reached(['migrations/0001_mailbox.sql']), ['lint:docs', 'test:mailbox']);
+  assert.deepEqual(reached(['package-lock.json']), [...code, 'test:page', 'test:mailbox']);
 });
