@@ -2,6 +2,10 @@
 
 What could make Studio better, from a day played out with three projects and 33 things to judge. The groups stand in the order proposed.
 
+## The Main Screen
+
+- Which of the four concepts in [The Main Screen](../ideas/main-screen.md) shows the mission best.
+
 ## The Judging Loop
 
 - The host's line after a thumbs up covers the thumbs of the next thing for 8 seconds.
@@ -24,7 +28,3 @@ What could make Studio better, from a day played out with three projects and 33 
 ## Taste
 
 - What was picked and turned down, and why, could gather into a page of taste per project, which agents read before they make the next thing.
-
-## The Vibe
-
-- For the director to confirm or change: leaning back while good work comes by. Carried by large pictures, one tap and quiet. Broken by lists to manage, a page that moves by itself and words said twice.

@@ -35,6 +35,7 @@ The same page can stand online on your own Cloudflare account, where agents in t
 - [The Mailbox](docs/workspace/mailbox.md) - Studio online, its keys and its limits
 - [For Agents](docs/for-agents.md) - how to show work, and what to do with a verdict
 - [Plan](docs/development/plan.md) - what comes next
+- [Design](docs/workspace/design.md) - what it should feel like
 - [Ideas](docs/ideas/dump.md) - where it could go
 
 ## Development
