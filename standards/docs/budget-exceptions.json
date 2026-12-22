@@ -1,0 +1,10 @@
+{
+  "docs-are-hierarchical-explicit-and-short.md": {
+    "long": true,
+    "reason": "how a page is shaped and how it is written, read together by whoever writes one"
+  },
+  "docs-folder-structure.md": {
+    "long": true,
+    "reason": "every folder of the docs with its one job, in one place"
+  }
+}

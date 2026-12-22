@@ -1,0 +1,10 @@
+{
+  "design-by-decomposition.md": {
+    "long": true,
+    "reason": "one method in two parts, read as one flow from the approach to the check against the source"
+  },
+  "file-a-change-with-coentrify.md": {
+    "long": true,
+    "reason": "the whole way a change reaches coentrify in one place: who files, where a draft stays, and what an issue may hold"
+  }
+}

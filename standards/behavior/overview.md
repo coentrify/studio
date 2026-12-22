@@ -1,0 +1,76 @@
+# Overview
+
+The Behavior standards: how an agent works and what an agent checks.
+
+- [A Base Is Made With The Same Care](a-base-is-made-with-the-same-care.md) - a color or a texture is a part with a parent, a role and siblings, made on its own, and what could be shared counts as shared at its first use
+- [A Cold Look Judges The Result](a-cold-look-judges-the-result.md) - a fresh agent says what it sees in a result before it knows what was meant, and the design is held against that
+- [A Cold Look Judges The Result: The Open Question](a-cold-look-judges-the-result-the-open-question.md) - three answers with how sure the judge is, from a question that names nothing and offers no choices
+- [A Few Before Many](a-few-before-many.md) - what many things will share is set up with the first of its kind and proven on a few, before the many are made
+- [A Go Before Work Elsewhere](a-go-before-work-elsewhere.md) - never start work in another project, or a session that outlives this one, without an explicit go. "Next is X" names only the topic. Projects come from the director's words, never a recent-folders list
+- [A Maybe Is A Trigger To Investigate](a-maybe-is-a-trigger-to-investigate.md) - an idea the director phrases with uncertainty gets investigated in the same pass, never parked
+- [A Name Describes Its Unit](a-name-describes-its-unit.md) - a name describes its unit clearly and precisely, neither too broad nor too narrow
+- [A Part Names What It Touches](a-part-names-what-it-touches.md) - a spec names what a part sits on, holds and meets, and a change is tried with those few, one layer up and one down
+- [A Quiet Tree While A Suite Runs](a-quiet-tree-while-a-suite-runs.md) - no source edits while a suite runs on a live dev server
+- [A Suggestion Is A Signal](a-suggestion-is-a-signal.md) - a loose suggestion holds a feeling and a guess at the fix: the feeling is always relevant, it is read more than one way, the cause is found by the expert, and the suggestion is weighed as one fix
+- [A Suggestion Is A Signal: What The Eye Catches First](a-suggestion-is-a-signal-what-the-eye-catches-first.md) - a remark names what was noticed first and hides what lies under it, and faults on several layers mean a layer was dressed up before it held
+- [Align When You Need To Align](align-when-you-need-to-align.md) - otherwise it's fine: the agent plays back what it understood in a few lines and starts, and silence means go
+- [Always Make No Mistakes](always-make-no-mistakes.md) - mistakes are expected and the system catches them, never an agent's care, and one that gets through strengthens the harness
+- [Always Make No Mistakes: A Rule Or A Check](always-make-no-mistakes-a-rule-or-a-check.md) - what code can detect gets a check, a judgment call gets an instruction, and a rare mistake found quickly gets neither
+- [Always Verify Before Reporting Done](always-verify-before-reporting-done.md) - run the check that matches the change before claiming done
+- [Always Work From A Plan](always-work-from-a-plan.md) - work that survives the session or grows out of scope gets a written plan. In a project all work follows the project's workflow
+- [Anchor Edits After Formatting](anchor-edits-after-formatting.md) - no write while a commit hook runs, check every anchor of a batch first, no edit by line number after a formatter
+- [Backward-Trace Missing Prerequisites](backward-trace-missing-prerequisites.md) - a missing prerequisite is filed above the item. Recurse, never patch around
+- [Build In Passes](build-in-passes.md) - work goes from coarse to fine: the idea, its structure, a proof in the real context, its quality and its detail, each pass gated, and detail never repairs an earlier pass
+- [Code Review Compounds Into Patterns And Sweeps](code-review-compounds-into-patterns-and-sweeps.md) - a review finding is a pattern: a review check or a standard through healing, and a sweep ticket
+- [Communication Boundary](communication-boundary.md) - never contact users or testers or speak for the director. A follow-up only the director can do goes on the director tasks
+- [Concepts Come Before The Design](concepts-come-before-the-design.md) - everything new starts as a few cheap concepts, as far apart as its surroundings leave open, and the director's picks build the project's taste
+- [Concepts Come Before The Design: The Pick](concepts-come-before-the-design-the-pick.md) - the agent's rating waits until the director has picked, and each reason joins the taste, until the agent picks for that kind under veto
+- [Consolidation Is A Phase Of Its Own](consolidation-is-a-phase-of-its-own.md) - wild growth, such as every page with its own buttons, is brought to one home in a phase that does nothing else
+- [Design By Decomposition](design-by-decomposition.md) - a thing designed in two parts: an approach per part, references from the project's taste and a part tree as its spec, then made from the project's library in stairs, the cheapest step first, and checked against its spec and its source. A craft part rejected twice is researched and rebuilt
+- [Dev Tiers](dev-tiers.md) - the recommended order: build, bugs, debt, features, within the current phase's goal. The director decides, and a pick that skips open bugs or debt gets a reminder
+- [Docs Hold Only What The Director Decided](docs-hold-only-what-the-director-decided.md) - docs hold only what the director decided. Ideas go to chat first
+- [Don't Filter Data Without A Spec](dont-filter-data-without-a-spec.md) - never drop data unless the exclusion is specced and tested
+- [Don't Introduce Tech Debt](dont-introduce-tech-debt.md) - new code follows conventions even when neighbors don't. Fix what your change caused
+- [Feature Workflow](feature-workflow.md) - plan -> doc -> laws -> spec -> failing e2e -> implement -> regression -> proof the director can verify
+- [File A Change With Coentrify](file-a-change-with-coentrify.md) - a contributor files a harness change that holds beyond its project, and creates the issue itself: one point per issue, without project details
+- [Fix The Root Cause](fix-the-root-cause.md) - a state that should never exist is traced to its cause, never guarded, and a refuted hypothesis is reverted with what it motivated
+- [Flag Every Addition Of Your Own](flag-every-addition-of-your-own.md) - name a decision of your own that no law, rule or guideline settles, for a veto. An impactful change is discussed first
+- [Free Text Replies, No Buttons](free-text-replies-no-buttons.md) - no answer buttons or wrap-up questions. Ask in prose and keep going. No closing prompts where a dashboard shows the director's inboxes
+- [General Working Rules](general-working-rules.md) - honest assessments, the model only for judgment calls, surface conflicts, read before you write, follow the written conventions
+- [Instructions Say What To Do](instructions-say-what-to-do.md) - a rule on an agent's output states what the output holds, and leaves unnamed what it leaves out, while strong guards keep their words
+- [Name The Session After Its Project](name-the-session-after-its-project.md) - a session is named after its project and its day, `Coentrify - dec 6`, set by the agent where its app allows
+- [Non-Destructive Documenting And Test Automation](non-destructive-documenting-and-test-automation.md) - doc, spec and e2e steps never touch production code
+- [Normal Dashes](normal-dashes.md) - always `-`, never em or en dashes, and an aside in a running sentence takes commas or brackets, never a dash
+- [Note Issues](note-issues.md) - write down every finding where the project's workflow says, never only in chat
+- [Own Ports, Own Processes](own-ports-own-processes.md) - own fixed non-default port per project, kill only your own PIDs, stop what you started
+- [Own Ports, Own Processes: Waits](own-ports-own-processes-waits.md) - every wait on a run of one's own holds a cap, and never polls a process by pattern
+- [Project Lifecycle](project-lifecycle.md) - a project is in one phase at a time, the phase decides what matters now, and a phase gate ends it, called in one message: its purpose, whether it is met, what is open, and ready to move on
+- [Propagate Renames And Convention Changes Everywhere](propagate-renames-and-convention-changes-everywhere.md) - a rename updates every reference in the same change, grep before and after. A new concept greps the rules it bends, beyond its own name. A changed convention updates the pages that state it, and its occurrences go to a sweep
+- [Prose Style](prose-style.md) - no AI sentence patterns. Calm, concrete, varied. Reports brief
+- [Prototype Mode Is Speed First](prototype-mode-is-speed-first.md) - prototyping means speed: no tests, kept apart from the product's code, run it and share the link
+- [Quality Has A Number](quality-has-a-number.md) - a quality no code can measure is scored beside an accepted thing, the director's verdicts set the bar, and a product keeps one even level
+- [Regular Layered Gap Analysis](regular-layered-gap-analysis.md) - walk the doc, spec, test and code layers both ways. Rules against the code too
+- [Reload The Standards After Compacting](reload-the-standards-after-compacting.md) - after a compaction, read the Core Rules again, by a hook where the agent has one
+- [Research What No Standard Covers](research-what-no-standard-covers.md) - a kind of work nothing covers is researched, proven on a few and written down, and filed where it would help others
+- [Review Changes Before Reporting Done](review-changes-before-reporting-done.md) - before claiming done, check the relevant standards and surface changes you did not make
+- [Review Every Capture Before Reporting](review-every-capture-before-reporting.md) - read every capture for regressions, caption match and unintended shapes, and a motion in every frame
+- [Review Every Capture: Close-Ups And References](review-every-capture-close-ups-and-references.md) - a changed part in close-ups beside its neighbors, compared with its reference, each capture a titled still of its own, and a shading fix probed
+- [Scope Sets The Work](scope-sets-the-work.md) - how near and how often a thing is met says how much work it gets, never a budget of time or tokens, and inside its scope it is done well
+- [Standards Maintenance](standards-maintenance.md) - a periodic sweep for bloat, stale rules, duplicates, drift and dead links, with a word budget per standard. How a standard is added
+- [Standards Maintenance: Adding A Standard](standards-maintenance-adding-a-standard.md) - a rule with a home is added there, a new standard follows the template, and its overview line stands in alphabetical order
+- [Standards Over Skills](standards-over-skills.md) - on conflict with a skill from outside the project, the standard wins. A wrong line goes into a standard, never into the skill
+- [Stuck Means An Earlier Step](stuck-means-an-earlier-step.md) - a step that keeps failing is most often broken by one before it: walk back to the first that does not hold, then a fresh agent, another way and a plain word upward
+- [Sweeps Enumerate Into Tech-Debt First](sweeps-enumerate-into-tech-debt-first.md) - a sweep lists every instance in one debt entry before fixing
+- [Sync The Docs After Every Change](sync-the-docs-after-every-change.md) - after a landing, grep the docs for its terms and fix what went stale. A plan the landing conflicts with goes to the director as a question
+- [The Ask Is Worked Out First](the-ask-is-worked-out-first.md) - every ask is read against the project and its standards, and the need that comes out is what gets built and judged
+- [The Quality Of The Question](the-quality-of-the-question.md) - an answer is as good as its question. Suspect the question first, and ask a vector question over a binary one
+- [The Test Comes Before The Work](the-test-comes-before-the-work.md) - the designer writes each criterion with the way to try it, before the build, and the tester judges by it alone
+- [The Whole Is Looked At](the-whole-is-looked-at.md) - an overview video of the whole product with every release, and in between a look as deep as the change reaches
+- [Things Of One Kind Are Consistent](things-of-one-kind-are-consistent.md) - things of one kind share a structure and a behavior, and fit with the rest
+- [Unattended Runs](unattended-runs.md) - a run without the director watching ends on a check written before it starts, never relaxed and never a duration
+- [Understand The Need](understand-the-need.md) - the need before the solution, and the right solution fitted to the need
+- [Use US English Everywhere](use-us-english-everywhere.md) - US spelling everywhere. Convert British spellings when touching them
+- [Verify APIs Against Docs And The Installed Artifact](verify-apis-against-docs-and-the-installed-artifact.md) - when a pinned dependency and its docs disagree, the installed artifact decides, or the dependency is updated. Endpoints are checked against the spec, generated assets against their documented rule
+- [Verify Control Before Rename](verify-control-before-rename.md) - trace a control to its handler before relabeling it
+- [Work Ends With A Look Back](work-ends-with-a-look-back.md) - open questions at the end of every piece of work, a score and what would have made it ten points higher, and a change to what the next agent reads
+- [Work Ends With A Look Back: The Lesson](work-ends-with-a-look-back-the-lesson.md) - a lesson in one form, what happened, its cause and the change it asks for, written by who did the work and judged by who did not

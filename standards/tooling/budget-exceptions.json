@@ -1,0 +1,10 @@
+{
+  "parallel-agents.md": {
+    "long": true,
+    "reason": "several agents at once in one place: worktrees, models, the landing, its builds and the cleanup"
+  },
+  "tooling-craft-terms.md": {
+    "long": true,
+    "reason": "the established terms of every craft the tooling standards cover, a term a line, a list that never splits well"
+  }
+}
