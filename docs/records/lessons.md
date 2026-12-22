@@ -29,3 +29,14 @@
 - Ten higher: a case with a failing store written before the removal was changed
 - Change: docs/workspace/testing.md, a call that writes more than once has a case that fails between the writes
 - Judged: open
+
+## Main Screen
+
+- Written: 2026-12-22 22:52, by studio-session
+- Score: 60
+- Happened: a feed of all projects was built and polished, and the director then named a feeling it does not carry, an overview of the whole mission. The vibe the agent had guessed was turned around
+- Cause: the feeling Studio goes for was never asked before its main screen was built
+- Question: what should it feel like to open Studio in the middle of a busy day?
+- Ten higher: the vibe confirmed and concepts shown before the feed was built
+- Change: docs/workspace/design.md, the vibe stands there and every new screen is held against it before it is drawn
+- Judged: open
