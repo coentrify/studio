@@ -1,11 +1,12 @@
 // The posts, the feed and the comments of Studio, run against the script and a server of its own.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { thingsOf } from '../src/format.mjs';
 import { Project } from './project.mjs';
 
 const SCRIPT = fileURLToPath(new URL('../src/studio.mjs', import.meta.url));
@@ -25,7 +26,7 @@ const run = (...args) => project.run(...args);
 const post = (title, rung, media, ...more) => run('post', '--title', title, '--rung', rung, '--media', media, ...more);
 
 async function serve() {
-  server = spawn(process.execPath, [SCRIPT, 'serve', '--port', '0'], { cwd: project.root });
+  server = spawn(process.execPath, [SCRIPT, 'serve', '--port', '0'], { cwd: project.root, env: project.env() });
   const line = await new Promise((resolve) => server.stdout.once('data', resolve));
   return Number(String(line).match(/localhost:(\d+)/)[1]);
 }
@@ -69,16 +70,16 @@ test('the feed holds the posts, serves their media, and stays out of git', async
   assert.deepEqual(posts[1].say, ['The door opens.', 'The lamp comes on.']);
   assert.deepEqual(posts[0].tags, ['tree']);
   assert.match((await call(port, '/')).text, /<title>Studio/);
-  assert.equal((await call(port, '/media/2-1.mp4')).text, '0123456789');
-  const part = await call(port, '/media/2-1.mp4', { headers: { range: 'bytes=2-4' } });
+  assert.equal((await call(port, '/media/lamp-game/2-1.mp4')).text, '0123456789');
+  const part = await call(port, '/media/lamp-game/2-1.mp4', { headers: { range: 'bytes=2-4' } });
   assert.deepEqual([part.status, part.text, part.headers['content-range']], [206, '234', 'bytes 2-4/10']);
-  assert.equal((await call(port, '/media/2-1.mp4', { headers: { range: 'bytes=20-' } })).status, 416);
+  assert.equal((await call(port, '/media/lamp-game/2-1.mp4', { headers: { range: 'bytes=20-' } })).status, 416);
 });
 
 test('a name no post holds, a path out of the folder and another host name reach nothing', async () => {
   post('Six trees', 'still', 'tree.png');
   const port = await serve();
-  for (const path of ['/media/9.png', '/media/../posts.jsonl', '/media/%2e%2e/posts.jsonl', '/posts.jsonl']) {
+  for (const path of ['/media/lamp-game/9.png', '/media/lamp-game/../posts.jsonl', '/media/lamp-game/%2e%2e/posts.jsonl', '/media/lamp-game/..%2fposts.jsonl', '/media/other/1-1.png', '/media/constructor/1-1.png', '/media/lamp-game', '/posts.jsonl']) {
     assert.equal((await call(port, path)).status, 404, path);
   }
   assert.equal((await call(port, '/feed.json', { headers: { host: `elsewhere.example:${port}` } })).status, 403);
@@ -87,7 +88,7 @@ test('a name no post holds, a path out of the folder and another host name reach
 test('a comment is printed once, and again with --all', async () => {
   post('Six trees', 'still', 'tree.png');
   const port = await serve();
-  assert.equal((await comment(port, { post: 1, text: ' Too stiff\nlike icicles ' }, { origin: `http://localhost:${port}` })).status, 201);
+  assert.equal((await comment(port, { post: 'lamp-game/1', text: ' Too stiff\nlike icicles ' }, { origin: `http://localhost:${port}` })).status, 201);
   assert.match(run('comments').output, /post 1, Six trees, .* UTC: Too stiff like icicles/);
   assert.match(run('comments').output, /no new comments/);
   assert.match(run('comments', '--all').output, /Too stiff/);
@@ -96,10 +97,10 @@ test('a comment is printed once, and again with --all', async () => {
 test('a comment from another site, on no post or without words refuses, and is never kept', async () => {
   post('Six trees', 'still', 'tree.png');
   const port = await serve();
-  assert.equal((await comment(port, { post: 1, text: 'hi' }, { origin: 'http://elsewhere.example' })).status, 403);
-  assert.equal((await comment(port, { post: 1, text: 'hi' }, { 'content-type': 'text/plain' })).status, 403);
-  assert.equal((await comment(port, { post: 7, text: 'hi' })).status, 400);
-  assert.equal((await comment(port, { post: 1, text: '  ' })).status, 400);
+  assert.equal((await comment(port, { post: 'lamp-game/1', text: 'hi' }, { origin: 'http://elsewhere.example' })).status, 403);
+  assert.equal((await comment(port, { post: 'lamp-game/1', text: 'hi' }, { 'content-type': 'text/plain' })).status, 403);
+  assert.equal((await comment(port, { post: 'lamp-game/7', text: 'hi' })).status, 400);
+  assert.equal((await comment(port, { post: 'lamp-game/1', text: '  ' })).status, 400);
   assert.equal(existsSync(join(project.root, '.studio/comments.jsonl')), false);
   assert.match(readFileSync(join(project.root, '.studio/.gitignore'), 'utf8'), /^\*$/m);
 });
@@ -108,23 +109,23 @@ test('a new take stands in the place of the earlier one, with what was said abou
   post('Willow', 'still', 'tree.png', '--thing', 'willow');
   post('Oak', 'still', 'tree.png', '--thing', 'oak');
   const port = await serve();
-  await comment(port, { post: 1, text: 'Looks bad' });
-  await comment(port, { post: 2, text: 'Fine' });
+  await comment(port, { post: 'lamp-game/1', text: 'Looks bad' });
+  await comment(port, { post: 'lamp-game/2', text: 'Fine' });
   post('Willow, softer', 'still', 'tree.png', '--thing', 'willow');
   const { posts } = JSON.parse((await call(port, '/feed.json')).text);
-  assert.deepEqual(posts.map(({ title, said, before }) => [title, said, before]), [['Oak', [], []], ['Willow, softer', ['Looks bad'], [{ id: 1, media: ['1-1.png'] }]]]);
+  assert.deepEqual(posts.map(({ title, said, before }) => [title, said, before]), [['Oak', [], []], ['Willow, softer', ['Looks bad'], [{ id: 'lamp-game/1', media: ['lamp-game/1-1.png'] }]]]);
 });
 
 test('a look is kept with its moment, and an export holds the page, the newest takes, the ones before and their media', async () => {
   post('Willow', 'still', 'tree.png', '--thing', 'willow');
   post('Willow, softer', 'still', 'tree.png', '--thing', 'willow');
   const port = await serve();
-  const sent = await call(port, '/looks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ post: 2 }) });
+  const sent = await call(port, '/looks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ post: 'lamp-game/2' }) });
   assert.equal(sent.status, 201);
   assert.match(run('looks').output, /^- \d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC, post 2, Willow, softer$/m);
   assert.equal(run('export', 'out').status, 0);
   assert.equal(JSON.parse(readFileSync(join(project.root, 'out/feed.json'), 'utf8')).posts.length, 1);
-  assert.deepEqual([existsSync(join(project.root, 'out/index.html')), existsSync(join(project.root, 'out/media/2-1.png')), existsSync(join(project.root, 'out/media/1-1.png'))], [true, true, true]);
+  assert.deepEqual([existsSync(join(project.root, 'out/index.html')), existsSync(join(project.root, 'out/media/lamp-game/2-1.png')), existsSync(join(project.root, 'out/media/lamp-game/1-1.png'))], [true, true, true]);
   assert.equal(run('export', 'out').status, 1);
 });
 
@@ -133,12 +134,12 @@ test('a verdict is kept on a thing or on one of its versions, and is told in the
   project.write('ring.mp3', 'a').write('tone.mp3', 'b');
   assert.equal(post('Bell', 'sound', 'ring.mp3', '--media', 'tone.mp3', '--thing', 'bell').status, 0);
   const port = await serve();
-  assert.equal((await call(port, '/media/1-2.mp3')).text, 'b');
+  assert.equal((await call(port, '/media/lamp-game/1-2.mp3')).text, 'b');
   for (const wrong of [{ verdict: 'meh' }, { verdict: 'toString' }, { verdict: 'good', option: 3 }, { verdict: 'good', option: '1' }]) {
-    assert.equal((await comment(port, { post: 1, ...wrong })).status, 400, JSON.stringify(wrong));
+    assert.equal((await comment(port, { post: 'lamp-game/1', ...wrong })).status, 400, JSON.stringify(wrong));
   }
-  await comment(port, { post: 1, verdict: 'good', option: 2 });
-  await comment(port, { post: 1, verdict: 'new' });
+  await comment(port, { post: 'lamp-game/1', verdict: 'good', option: 2 });
+  await comment(port, { post: 'lamp-game/1', verdict: 'new' });
   assert.match(run('comments').output, /Bell, .* UTC: version 2: good\n.*Bell, .* UTC: none of them, make new ones/);
   post('Bell, deeper', 'sound', 'ring.mp3', '--thing', 'bell');
   assert.deepEqual(JSON.parse((await call(port, '/feed.json')).text).posts[0].said, ['version 2: good', 'none of them, make new ones']);
@@ -147,9 +148,9 @@ test('a verdict is kept on a thing or on one of its versions, and is told in the
 test('a doubt of the maker is confirmed and taken back, and a doubt nobody posted refuses', async () => {
   post('Inn', 'still', 'tree.png', '--doubt', 'The chimney floats');
   const port = await serve();
-  assert.equal((await comment(port, { post: 1, verdict: 'off', text: 'The roof leaks' })).status, 400);
-  assert.equal((await comment(port, { post: 1, verdict: 'off', text: 'The chimney floats' })).status, 201);
-  await comment(port, { post: 1, verdict: 'fine', text: 'The chimney floats' });
+  assert.equal((await comment(port, { post: 'lamp-game/1', verdict: 'off', text: 'The roof leaks' })).status, 400);
+  assert.equal((await comment(port, { post: 'lamp-game/1', verdict: 'off', text: 'The chimney floats' })).status, 201);
+  await comment(port, { post: 'lamp-game/1', verdict: 'fine', text: 'The chimney floats' });
   assert.match(run('comments').output, /wrong, The chimney floats\n.*fine after all, The chimney floats/);
 });
 
@@ -169,8 +170,102 @@ test('a dropped thing leaves the page, and comes back with a new post', async ()
 test('a done thing is brought back, and the feed names its project', async () => {
   post('Oak', 'still', 'tree.png');
   const port = await serve();
-  await comment(port, { post: 1, verdict: 'good' });
-  assert.equal((await comment(port, { post: 1, verdict: 'open' })).status, 201);
+  await comment(port, { post: 'lamp-game/1', verdict: 'good' });
+  assert.equal((await comment(port, { post: 'lamp-game/1', verdict: 'open' })).status, 201);
   assert.match(run('comments').output, /good\n.*not done yet, brought back/);
-  assert.equal(JSON.parse((await call(port, '/feed.json')).text).project, basename(project.root));
+  assert.deepEqual(JSON.parse((await call(port, '/feed.json')).text).projects, [{ key: 'lamp-game', name: 'Lamp game' }]);
+});
+
+test('one page holds every project, and a verdict goes back to the project it is about', async () => {
+  const website = new Project(project.home, 'Bakery website').write('home.png', 'a page');
+  try {
+    post('Oak', 'still', 'tree.png');
+    assert.equal(website.run('post', '--title', 'Home', '--rung', 'still', '--media', 'home.png').status, 0);
+    const port = await serve();
+    const feed = JSON.parse((await call(port, '/feed.json')).text);
+    assert.deepEqual(feed.projects.map(({ name }) => name), ['Lamp game', 'Bakery website']);
+    assert.deepEqual(feed.posts.map(({ id }) => id), ['lamp-game/1', 'bakery-website/1']);
+    assert.equal((await call(port, '/media/bakery-website/1-1.png')).text, 'a page');
+    assert.equal((await comment(port, { post: 'bakery-website/1', text: 'Too much bread' })).status, 201);
+    assert.equal((await comment(port, { post: 'gone/1', text: 'hi' })).status, 400);
+    assert.match(run('comments', '--all').output, /no comments/);
+    assert.match(website.run('comments').output, /post 1, Home, .*Too much bread/);
+  } finally {
+    website.remove();
+  }
+});
+
+test('a project whose folder is gone is skipped, and two folders of one name stay apart', async () => {
+  const twin = new Project(project.home).write('elm.png', 'an elm');
+  try {
+    post('Oak', 'still', 'tree.png');
+    twin.run('post', '--title', 'Elm', '--rung', 'still', '--media', 'elm.png');
+    const port = await serve();
+    const keys = async () => JSON.parse((await call(port, '/feed.json')).text).projects.map(({ key }) => key);
+    assert.deepEqual(await keys(), ['lamp-game', 'lamp-game-2']);
+    renameSync(twin.root, `${twin.root} away`);
+    assert.deepEqual(await keys(), ['lamp-game']);
+    renameSync(`${twin.root} away`, twin.root);
+    assert.deepEqual(await keys(), ['lamp-game', 'lamp-game-2']);
+  } finally {
+    twin.remove();
+  }
+});
+
+test('an unchanged feed is not sent again, and a new comment sends it', async () => {
+  post('Oak', 'still', 'tree.png');
+  const port = await serve();
+  const { headers } = await call(port, '/feed.json');
+  assert.equal((await call(port, '/feed.json', { headers: { 'if-none-match': headers.etag } })).status, 304);
+  await comment(port, { post: 'lamp-game/1', text: 'Too stiff' });
+  const next = await call(port, '/feed.json', { headers: { 'if-none-match': headers.etag } });
+  assert.equal(next.status, 200);
+  assert.match(next.text, /Too stiff/);
+});
+
+test('a removed thing leaves the page with the media of every take, and its next post starts afresh', async () => {
+  post('Willow', 'still', 'tree.png', '--thing', 'willow');
+  post('Willow, softer', 'still', 'tree.png', '--thing', 'willow');
+  post('Oak', 'still', 'tree.png');
+  const media = (name) => existsSync(join(project.root, '.studio/media', name));
+  assert.equal(run('remove').status, 1);
+  assert.equal(run('remove', '--thing', 'elm').status, 1);
+  assert.match(run('remove', '--thing', 'willow').output, /Willow, softer is removed, with 2 files/);
+  assert.equal(run('remove', '--thing', 'willow').status, 1);
+  assert.deepEqual([media('1-1.png'), media('2-1.png'), media('3-1.png')], [false, false, true]);
+  assert.equal(run('remove', '--post', '3').status, 0);
+  assert.equal(media('3-1.png'), false);
+  post('Willow again', 'still', 'tree.png', '--thing', 'willow');
+  const port = await serve();
+  const { posts } = JSON.parse((await call(port, '/feed.json')).text);
+  assert.deepEqual(posts.map(({ title, before }) => [title, before]), [['Willow again', []]]);
+});
+
+test('a clean removes what was judged done long enough ago, and nothing else', async () => {
+  post('Oak', 'still', 'tree.png');
+  post('Elm', 'still', 'tree.png');
+  post('Ash', 'still', 'tree.png');
+  const old = '2026-01-01T00:00:00.000Z';
+  const said = [{ post: 1, at: old, verdict: 'good' }, { post: 2, at: old, verdict: 'good' }, { post: 2, at: old, verdict: 'open' }, { post: 3, at: new Date().toISOString(), verdict: 'good' }];
+  writeFileSync(join(project.root, '.studio/comments.jsonl'), said.map((one) => `${JSON.stringify(one)}\n`).join(''));
+  assert.equal(run('clean').status, 1);
+  assert.match(run('clean', '--days', '30').output, /1 things judged done are removed\n- Oak/);
+  assert.deepEqual([1, 2, 3].map((id) => existsSync(join(project.root, `.studio/media/${id}-1.png`))), [false, true, true]);
+});
+
+test('waiting for comments ends with the next one, or at its time', async () => {
+  post('Oak', 'still', 'tree.png');
+  const port = await serve();
+  assert.match(run('comments', '--wait', '0').output, /no new comments/);
+  assert.equal(run('comments', '--wait', 'long').status, 1);
+  const waiting = spawn(process.execPath, [SCRIPT, 'comments', '--wait', '1'], { cwd: project.root, env: project.env() });
+  const heard = new Promise((resolve) => { waiting.stdout.once('data', resolve); });
+  await comment(port, { post: 'lamp-game/1', text: 'Too stiff' });
+  assert.match(String(await heard), /Oak, .*Too stiff/);
+});
+
+test('a take of a thing keeps its place by its newest post', () => {
+  const at = '2026-01-01T00:00:00.000Z';
+  const records = [{ id: 1, thing: 'a', media: ['1-1.png'], at }, { id: 2, media: ['2-1.png'], at }, { id: 3, thing: 'a', media: ['3-1.png'], at }];
+  assert.deepEqual(thingsOf(records, []).map(({ post: { id }, before }) => [id, before.map((take) => take.id)]), [[2, []], [3, [1]]]);
 });

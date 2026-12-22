@@ -2,15 +2,14 @@
 
 What Studio does. The director only looks and reacts, and Studio works out where a reaction belongs.
 
-## The Script
+## All Projects
 
-- `studio` runs from the root of the project whose work is judged.
-- `post --title <text> --rung <still|sound|look-around|interaction|walkthrough> --media <file>... [--say <line>]... [--tag <kind>]... [--doubt <text>]... [--thing <name>]` adds a post. Several `--media` make a choice between versions, and an earlier post with the same `--thing` gives way to the new take.
-- `drop --thing <name>` takes a thing off the page.
-- `serve [--port <port>]` serves the page, on port 4747 without one.
-- `comments [--all]` prints the comments and verdicts no call has printed before, or all of them.
-- `looks` prints what was on screen when, to lay beside the record of a call.
-- `export <folder>` writes the page, the takes and their media as files, for a place that hosts pages.
+- The page holds every project on this machine: All first, one feed with what there is to judge from each, and then each project alone.
+- A control at the top changes between them. With one project there is no control.
+- In All, each card and each folder on the left shows its project, by name and by a color of its own. Alone, the control says it.
+- A project joins with its first post. One whose folder is gone is left out, and is back once the folder is.
+- A verdict goes back to the project it is about, so each project's agent reads only its own.
+- The things of a project stand together, the project with the newest thing first.
 
 ## The Page
 
@@ -34,7 +33,8 @@ What Studio does. The director only looks and reacts, and Studio works out where
 ## The Host
 
 - A face at the bottom answers in a few words that go away by themselves. Only Play lets it speak aloud, so it never talks over the director.
-- An order is done at once, typed or spoken: "show me the trees", "next", "the old one", "number two", "closer", "open the door", "undo", "show me everything".
+- An order is done at once, typed or spoken: "show me the trees", "next", "the old one", "number two", "closer", "open the door", "undo", "show me everything", "show me the website", "all projects".
+- A project answers to its name, or to the last words of it. What stands on the page is looked through first, and then the other projects.
 - A phrase that is more than an order, such as "the trees are too dark", is kept as a remark. The orders are matched in code, so none waits for a model.
 
 ## Talking
@@ -55,6 +55,7 @@ What Studio does. The director only looks and reacts, and Studio works out where
 - A still takes a PNG, JPEG or WebP, a sound an MP3 or WAV, and a walkthrough an MP4 or WebM, and the other rungs either of those or a 3D model as GLB. MP4 in H.264 plays in every browser.
 - The 3D view loads Three.js from a public address, so it needs the network. Everything else works without.
 - The page answers on this machine alone, by `localhost`, and only the page itself can write.
+- A removed thing leaves the page and takes the media of every take with it, for good. What was said about it stays. A dropped thing only leaves the page.
 - An exported page hosted as a Claude artifact keeps its comments and looks in the artifact's own database, in the collections `comments` and `looks`. The artifact declares `db`, `dictation` and `tts`, and the agent reads the comments there.
 
 ## The Checks
@@ -66,6 +67,12 @@ What Studio does. The director only looks and reacts, and Studio works out where
 - A comment is kept and printed once, and again with `--all`.
 - A doubt is confirmed and taken back, and a doubt nobody posted refuses.
 - A dropped thing leaves the page, and a new post brings it back.
+- A removed thing leaves the page with the media of every take, and its next post starts afresh.
+- A clean removes what was judged done long enough ago, and nothing else.
+- One page holds every project, and a verdict reaches its own project and no other.
+- A project whose folder is gone is skipped, and two folders of one name stay apart.
+- An unchanged feed is not sent again.
+- Waiting for comments ends with the next one, or at its time.
 - A done thing is brought back, and the feed names its project.
 - A verdict is kept on a thing or on one of its versions. An unknown verdict and a version that does not exist refuse.
 - A comment from another site, for an unknown post, or without words refuses.
@@ -74,4 +81,7 @@ What Studio does. The director only looks and reacts, and Studio works out where
 - A request by another host name refuses.
 - In a browser, the wheel scrolls the page over a model the pointer only rests on, and zooms one the pointer was moved onto.
 - In a browser, a good thing goes to the archive and comes back, a version is picked with one button, and an order is told from a remark.
+- In a browser, All holds every project with a name and a color each, the control shows one alone, and a reload stays there.
+- In a browser, an order names a project, all of them, or a thing of another project.
+- On a phone, the control and the cards stay within the screen.
 - In a browser, every icon stands in the middle of its button.

@@ -1,6 +1,6 @@
 // A throwaway project in a git repository, to run Studio in.
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,8 +8,11 @@ import { fileURLToPath } from 'node:url';
 const SCRIPT = fileURLToPath(new URL('../src/studio.mjs', import.meta.url));
 
 export class Project {
-  constructor() {
-    this.root = mkdtempSync(join(tmpdir(), 'studio-'));
+  constructor(home, name = 'Lamp game') {
+    this.home = home ?? mkdtempSync(join(tmpdir(), 'studio-home-'));
+    this.folder = mkdtempSync(join(tmpdir(), 'studio-'));
+    this.root = join(this.folder, name);
+    mkdirSync(this.root);
     this.git('init', '-q', '-b', 'main');
   }
 
@@ -26,12 +29,22 @@ export class Project {
     return this;
   }
 
+  // Runs with a list of projects of its own, never this machine's, and with no way online but the one given.
+  env(more = {}) {
+    return { ...process.env, STUDIO_HOME: this.home, STUDIO_MAILBOX: '', ...more };
+  }
+
   run(...args) {
-    const result = spawnSync(process.execPath, [SCRIPT, ...args], { cwd: this.root, encoding: 'utf8' });
+    return this.runWith({}, ...args);
+  }
+
+  runWith(env, ...args) {
+    const result = spawnSync(process.execPath, [SCRIPT, ...args], { cwd: this.root, encoding: 'utf8', env: this.env(env) });
     return { status: result.status, output: `${result.stdout}${result.stderr}` };
   }
 
   remove() {
-    rmSync(this.root, { recursive: true, force: true });
+    rmSync(this.folder, { recursive: true, force: true });
+    rmSync(this.home, { recursive: true, force: true });
   }
 }

@@ -4,7 +4,7 @@ A page where the director judges what was made: scroll, look, tap, talk.
 
 Agents post what they made: a picture, a clip, a sound or a 3D model. The director turns it, zooms in, gives a thumbs up, picks one of three, or just says what is wrong. The agent reads that and makes the next take.
 
-![Studio with a sample game: the project on the left, and an inn to turn and judge](docs/studio.jpg)
+![Studio with a sample game and a sample website: every project on the left, and an inn to turn and judge](docs/studio.jpg)
 
 ## Try It
 
@@ -19,14 +19,15 @@ Then open http://localhost:4747.
 ```
 npx github:coentrify/studio post --title "Inn" --rung interaction --media inn.glb --tag Buildings --thing inn
 npx github:coentrify/studio serve
-npx github:coentrify/studio comments
+npx github:coentrify/studio comments --wait 30
 ```
 
-The posts and what was said stay on your machine, in `.studio/`, which git ignores.
+The posts and what was said stay on your machine, in `.studio/`, which git ignores. The page holds every project you post from, in one feed.
 
 ## Docs
 
 - [Studio](docs/overview.md) - what it does
+- [Commands](docs/workspace/commands.md) - what the command line takes
 - [For Agents](docs/for-agents.md) - how to show work, and what to do with a verdict
 - [Plan](docs/development/plan.md) - what comes next
 - [Ideas](docs/ideas/dump.md) - where it could go

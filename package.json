@@ -7,7 +7,7 @@
   "license": "MIT-0",
   "repository": "github:coentrify/studio",
   "engines": {
-    "node": ">=22"
+    "node": "^22.21.0 || >=24"
   },
   "bin": {
     "studio": "src/studio.mjs"
@@ -25,7 +25,7 @@
     "test": "npm run lint && npm run test:hygiene && npm run test:script && npm run test:page",
     "test:hygiene": "node --test tests/hygiene.test.mjs",
     "test:script": "node --test tests/studio.test.mjs",
-    "test:page": "node --test tests/page.test.mjs",
+    "test:page": "node --test tests/page.test.mjs tests/projects.test.mjs",
     "check:coentrify": "coentrify check",
     "hooks:pre-commit": "node scripts/reached-checks.mjs",
     "hooks:commit-msg": "npm run --silent lint:message",
@@ -38,6 +38,7 @@
     "eslint": "^10.17.0",
     "eslint-plugin-n": "^18.6.0",
     "playwright": "1.63.0",
-    "three": "0.180.0"
+    "three": "0.180.0",
+    "wrangler": "^4.176.2"
   }
 }

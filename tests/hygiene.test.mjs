@@ -8,14 +8,13 @@ import { reached } from '../scripts/reached-checks.mjs';
 const ROOT = new URL('../', import.meta.url);
 const FIXED_WAIT = /\bwaitForTimeout\(/g;
 // The fixed waits each browser suite still has. The list only shrinks (Time In A Browser Case).
-const FIXED_WAITS = { 'page.test.mjs': 6 };
-const PLAYWRIGHT = /^import .* from 'playwright';$/m;
+const FIXED_WAITS = { 'browser.mjs': 4, 'page.test.mjs': 2 };
 
 const read = (path) => readFileSync(new URL(path, ROOT), 'utf8');
 
 test('no browser suite gains a fixed wait, and the list follows one that goes', () => {
-  const suites = readdirSync(fileURLToPath(new URL('tests/', ROOT))).filter((name) => PLAYWRIGHT.test(read(`tests/${name}`)));
-  const counted = Object.fromEntries(suites.map((name) => [name, read(`tests/${name}`).match(FIXED_WAIT)?.length ?? 0]));
+  const waits = readdirSync(fileURLToPath(new URL('tests/', ROOT))).map((name) => [name, read(`tests/${name}`).match(FIXED_WAIT)?.length ?? 0]);
+  const counted = Object.fromEntries(waits.filter(([, count]) => count > 0));
   assert.deepEqual(counted, FIXED_WAITS, 'a case waits on a state the page shows, never on a fixed time (Time In A Browser Case)');
 });
 
@@ -32,6 +31,7 @@ test('a commit runs the checks its files reach', () => {
   assert.deepEqual(reached(['docs/overview.md']), ['lint:docs']);
   assert.deepEqual(reached(['tests/studio.test.mjs']), code);
   assert.deepEqual(reached(['docs/overview.md', 'src/page/index.html']), [...code, 'test:page']);
+  assert.deepEqual(reached(['tests/browser.mjs']), [...code, 'test:page']);
   assert.deepEqual(reached(['example/media/inn.glb']), ['lint:docs', 'test:page']);
   assert.deepEqual(reached(['package-lock.json']), [...code, 'test:page']);
 });

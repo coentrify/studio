@@ -3,7 +3,7 @@ import node from 'eslint-plugin-n';
 const BROWSER_GLOBALS = { document: 'readonly', getComputedStyle: 'readonly', scrollY: 'readonly', scrollTo: 'readonly', window: 'readonly' };
 
 export default [
-  { ignores: ['node_modules/', 'example/Sample game/'] },
+  { ignores: ['node_modules/', 'example/projects/'] },
   node.configs['flat/recommended-module'],
   {
     linterOptions: { reportUnusedDisableDirectives: 'error' },
@@ -16,5 +16,5 @@ export default [
       'no-unused-vars': 'error',
     },
   },
-  { files: ['tests/page.test.mjs'], languageOptions: { globals: BROWSER_GLOBALS } },
+  { files: ['tests/browser.mjs', 'tests/page.test.mjs', 'tests/projects.test.mjs'], languageOptions: { globals: BROWSER_GLOBALS } },
 ];

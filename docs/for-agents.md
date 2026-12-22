@@ -13,9 +13,10 @@ How an agent shows its work in Studio, and what it does with what the director s
 
 ## What The Director Said
 
-- The comments are read before the next piece of work starts and at the end of each stretch of work.
+- The comments are read before the next piece of work starts and at the end of each stretch of work. In between, an agent waits for them in the background, and a verdict wakes it ([Commands](workspace/commands.md#hearing-back)).
 - A thumbs down and "none of them" bring a new take, made another way. The director is asked nothing first.
 - A new take takes the place of the earlier one and shows what was said about it. A thing already judged is never shown again unchanged.
 - A remark reaches further than the picture it stands under: a willow called bad in a picture of six trees is bad in its own clip too, and both are made again.
 - Words spoken over one thing can be about another. The agent files each remark with the thing it names.
+- Media that nobody needs to see again is removed for good, and a judged thing's only once the director had time to bring it back.
 - In a call, the looks Studio keeps tell what was on screen at each moment.

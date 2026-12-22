@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const DOCS = 'lint:docs';
 const MANIFEST = /^package(-lock)?\.json$/;
 const CODE = /\.(mjs|html)$/;
-const PAGE = /^(src|example)\/|^tests\/page\.test\.mjs$/;
+const PAGE = /^(src|example)\/|^tests\/(browser|page\.test|projects\.test)\.mjs$/;
 
 export function reached(paths) {
   const isManifest = paths.some((path) => MANIFEST.test(path));
