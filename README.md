@@ -26,13 +26,13 @@ The posts and what was said stay on your machine, in `.studio/`, which git ignor
 
 ## Docs
 
-- [Studio](docs/studio.md) - what it does
+- [Studio](docs/overview.md) - what it does
 - [For Agents](docs/for-agents.md) - how to show work, and what to do with a verdict
-- [Plan](docs/plan.md) - what comes next
-- [Ideas](docs/ideas.md) - where it could go
+- [Plan](docs/development/plan.md) - what comes next
+- [Ideas](docs/ideas/dump.md) - where it could go
 
-## Tests
+## Development
 
-`npm install`, `npx playwright install chromium` and `npm test`.
+`npm install`, `npm run install:hooks`, `npx playwright install chromium` and `npm test`. How the tests run is in [Testing](docs/workspace/testing.md).
 
-Studio belongs to [coentrify](https://github.com/coentrify/coentrify).
+Studio belongs to [coentrify](https://github.com/coentrify/coentrify) and is built by its [standards](standards/overview.md).
