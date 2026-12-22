@@ -60,8 +60,8 @@ test('without a sign-in the setup makes nothing', () => {
 
 test('a file past the storage cap is refused before it is stored', async () => {
   const kept = [];
-  const store = { begun: async () => ({ media: ['1-1.jpg'] }), stored: async () => 95, storeMedia: async (_, name) => { kept.push(name); } };
-  const put = (body) => respondToAgent(new Request('https://studio.example/api/game/media/1-1.jpg', { method: 'PUT', body, headers: { 'content-length': String(body.length) } }), { store, storageCap: 100 });
+  const store = { begun: async () => ({ media: ['1-1.jpg'] }), stored: async () => 95, nameOf: async () => 'Game', storeMedia: async (_, name) => { kept.push(name); } };
+  const put = (body) => respondToAgent(new Request('https://studio.example/api/game/media/1-1.jpg', { method: 'PUT', body, headers: { 'x-studio-project': 'Game', 'content-length': String(body.length) } }), { store, storageCap: 100 });
   const full = await put('123456');
   assert.deepEqual([full.status, /full/.test((await full.json()).error), kept], [400, true, []]);
   assert.equal((await put('12345')).status, 200);

@@ -6,7 +6,8 @@ import { request } from 'node:http';
 import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { thingsOf } from '../src/format.mjs';
+import { clean } from '../src/desk.mjs';
+import { keyOf, thingsOf } from '../src/format.mjs';
 import { Project } from './project.mjs';
 
 const SCRIPT = fileURLToPath(new URL('../src/studio.mjs', import.meta.url));
@@ -268,4 +269,47 @@ test('a take of a thing keeps its place by its newest post', () => {
   const at = '2026-01-01T00:00:00.000Z';
   const records = [{ id: 1, thing: 'a', media: ['1-1.png'], at }, { id: 2, media: ['2-1.png'], at }, { id: 3, thing: 'a', media: ['3-1.png'], at }];
   assert.deepEqual(thingsOf(records, []).map(({ post: { id }, before }) => [id, before.map((take) => take.id)]), [[2, []], [3, [1]]]);
+});
+
+test('projects that post for the first time at once all join, and posts at once get a number each', async () => {
+  const others = Array.from({ length: 6 }, (_, index) => new Project(project.home, `Game ${index}`).write('elm.png', 'an elm'));
+  const start = (one) => new Promise((resolve) => { spawn(process.execPath, [SCRIPT, 'post', '--title', 'Elm', '--rung', 'still', '--media', 'elm.png'], { cwd: one.root, env: one.env() }).on('close', resolve); });
+  try {
+    assert.deepEqual(await Promise.all([...others, others[0], others[0]].map(start)), Array(8).fill(0));
+    assert.equal(JSON.parse(readFileSync(join(project.home, 'projects.json'), 'utf8')).length, 6);
+    assert.deepEqual(readFileSync(join(others[0].root, '.studio/posts.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line).id), [1, 2, 3]);
+  } finally {
+    others.forEach((one) => one.remove());
+  }
+});
+
+test('a key is plain where the name is, and marked where it cannot hold the name', () => {
+  assert.deepEqual([keyOf('Lamp game'), keyOf('Café 2')], ['lamp-game', 'cafe-2']);
+  assert.notEqual(keyOf('Пекарня'), keyOf('Музей'));
+  assert.match(keyOf('Музей'), /^project-[a-z0-9]+$/);
+});
+
+test('a clean finishes what an earlier one left halfway, and leaves a newer take alone', async () => {
+  const records = [{ id: 1, media: ['1-1.png'], doubts: [] }, { id: 2, thing: 'oak', media: ['2-1.png'], doubts: [] }, { id: 3, thing: 'elm', media: ['3-1.png'], doubts: [] }];
+  const stored = new Set(['1-1.png', '2-1.png', '3-1.png']);
+  let isBroken = true;
+  const store = {
+    records: async () => [...records],
+    comments: async () => [1, 2].map((id) => ({ post: id, at: new Date(0).toISOString(), verdict: 'good' })),
+    addRecords: async (_, added) => { added.forEach((one) => records.push({ id: records.length + 1, ...one })); },
+    kept: async (_, names) => names.filter((name) => stored.has(name)),
+    deleteMedia: async (_, names) => {
+      if (isBroken) {
+        throw new Error('the storage is away');
+      }
+      names.forEach((name) => stored.delete(name));
+    },
+  };
+  await assert.rejects(clean(store, 'game', 30));
+  assert.equal(stored.size, 3);
+  records.push({ id: 6, thing: 'oak', media: ['6-1.png'], doubts: [] });
+  stored.add('6-1.png');
+  isBroken = false;
+  assert.deepEqual(await clean(store, 'game', 30), []);
+  assert.deepEqual([...stored], ['3-1.png', '6-1.png']);
 });

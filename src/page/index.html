@@ -134,7 +134,7 @@
   <p id="line" role="status" hidden></p>
   <form id="say">
     <svg id="host" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="#ffcf5c"/><g class="eyes" fill="#2b2110"><circle cx="15" cy="18" r="2.8"/><circle cx="29" cy="18" r="2.8"/></g><ellipse class="mouth" cx="22" cy="29" rx="6.5" ry="5" fill="#2b2110"/></svg>
-    <textarea id="text" rows="1" aria-label="Say anything about the thing on screen, or where to go"></textarea>
+    <textarea id="text" rows="1" maxlength="4000" aria-label="Say anything about the thing on screen, or where to go"></textarea>
     <button type="button" id="mic" hidden>Talk</button>
     <button id="send">Send</button>
   </form>
@@ -154,7 +154,7 @@ const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 const hosted = Boolean(window.claude?.use);
 
 // Where comments and looks go: the script's own server, or the page's database where the page is hosted.
-const post = async (path, value) => { const answer = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(value) }); if (!answer.ok) throw new Error(path); };
+const post = async (path, value) => { const answer = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(value) }); if (!answer.ok) throw Object.assign(new Error(path), { isRefused: answer.status === 400 }); };
 let db;
 const keep = async (kind, value) => {
   if (!hosted) return post(kind, value);
@@ -274,7 +274,7 @@ function picture(file) { if (!pictures.has(file)) pictures.set(file, getStudio()
 let posts = [], said = [], unsent = [], projects = [], list = [], at = 0, reopened;
 // The project shown alone, or none for all of them. The address keeps it, so a reload stays where it was.
 const ONLY = '#project=', TONES = 8;
-let only = location.hash.startsWith(ONLY) ? decodeURIComponent(location.hash.slice(ONLY.length)) : undefined;
+let only = location.hash.startsWith(ONLY) ? location.hash.slice(ONLY.length) : undefined;
 const hasMany = () => projects.length > 1;
 const isAll = () => hasMany() && !only;
 const inView = () => (only ? posts.filter((item) => item.project === only) : posts);
@@ -462,7 +462,7 @@ function showProject(key) {
   const was = current();
   only = key;
   reopened = undefined;
-  history.replaceState(null, '', key ? `${ONLY}${encodeURIComponent(key)}` : location.pathname + location.search);
+  history.replaceState(null, '', key ? `${ONLY}${key}` : location.pathname + location.search);
   draw();
   const to = list.indexOf(was);
   if (to > 0) go(to); else scrollTo({ top: 0, behavior: 'instant' });
@@ -623,12 +623,19 @@ function say(what) {
   if (item) mark(item);
   flush();
 }
+// What the server will never take gives way to what comes after it. Anything else is kept and tried again.
+function refused(error) {
+  if (!error.isRefused) throw error;
+  said = said.filter((one) => one !== unsent[0]);
+  hostSays('That one was not kept. Say it another way.');
+  refresh();
+}
 // One at a time, so nothing is saved twice when two things are said at once.
 let sending = false;
 async function flush() {
   if (sending) return;
   sending = true;
-  try { while (unsent.length) { await keep('comments', unsent[0]); unsent.shift(); } $('send').textContent = 'Send'; } catch { $('send').textContent = `Not saved: ${unsent.length}. Try again`; }
+  try { while (unsent.length) { await keep('comments', unsent[0]).catch(refused); unsent.shift(); } $('send').textContent = 'Send'; } catch { $('send').textContent = `Not saved: ${unsent.length}. Try again`; }
   sending = false;
 }
 $('say').onsubmit = (event) => { event.preventDefault(); const text = $('text').value; $('text').value = ''; if (text.trim()) heard(target(), text); else flush(); };

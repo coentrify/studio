@@ -9,3 +9,13 @@
 - Ten higher: the first commit written in the one shape the gate passes
 - Change: none: the gate refused both at once and its message names the shape
 - Judged: dropped: the commit gate already refuses both shapes, and the slip was rare and caught at once, by lesson-judge
+
+## Mailbox And Feed
+
+- Written: 2026-12-22 02:05, by studio-session
+- Score: 78
+- Happened: all tests of the setup passed against a stand-in for wrangler, while the real wrangler whoami exits 0 with nobody signed in, so the setup would have gone on. The sign-in passed by plain requests and failed in a browser
+- Cause: the stand-in was written from an assumption about the exit code, before the real tool was run
+- Ten higher: each answer of the stand-in taken from one run of the real tool first
+- Change: docs/workspace/testing.md, a stand-in answers what the real tool was seen to answer
+- Judged: open

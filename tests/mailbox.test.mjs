@@ -2,13 +2,16 @@
 // browser, and nobody gets in without a key.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { getPlatformProxy } from 'wrangler';
+import { clean, remove } from '../src/desk.mjs';
+import { CloudflareStore } from '../src/stores/cloudflare.mjs';
 import { Project } from './project.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -60,6 +63,8 @@ function projectOf(name) {
 const get = (path, headers = {}) => fetch(`${address}${path}`, { headers, redirect: 'manual' });
 const signedIn = (path, headers = {}) => get(path, { cookie: `${COOKIE}=${director}`, ...headers });
 const write = (path, value, headers = {}) => fetch(`${address}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(value) });
+
+const agentOf = (name) => ({ authorization: `Bearer ${agent}`, 'x-studio-project': encodeURIComponent(name) });
 
 test('an agent posts, the director judges in a browser, the agent hears it, and a removed thing is gone from storage', async () => {
   const [game, website] = [projectOf('Lamp game'), projectOf('Bakery website')];
@@ -165,8 +170,8 @@ test('another site writes nothing and signs nobody in, though the browser is sig
 });
 
 test('a post shows once its media arrived, and a file no post waits for is refused', async () => {
-  const headers = { authorization: `Bearer ${agent}` };
-  const begun = await (await write('/api/slow-game/posts', { name: 'Slow game', title: 'Oak', rung: 'still', media: ['tree.jpg'] }, headers)).json();
+  const headers = agentOf('Slow game');
+  const begun = await (await write('/api/slow-game/posts', { title: 'Oak', rung: 'still', media: ['tree.jpg'] }, headers)).json();
   assert.deepEqual(begun, { id: 1, media: ['1-1.jpg'] });
   const isListed = async () => (await (await signedIn('/feed.json')).json()).projects.some(({ key: one }) => one === 'slow-game');
   const put = (name) => fetch(`${address}/api/slow-game/media/${name}`, { method: 'PUT', headers, body: PICTURE });
@@ -178,14 +183,14 @@ test('a post shows once its media arrived, and a file no post waits for is refus
   assert.equal((await write('/api/slow-game/posts/1/show', {}, headers)).status, 200);
   assert.equal(await isListed(), true);
   assert.equal((await put('1-1.jpg')).status, 400);
-  for (const wrong of [{ title: '' }, { rung: 'poster' }, { media: ['a.html'] }, { media: [] }, { name: '' }, { doubts: [1] }]) {
-    assert.equal((await write('/api/slow-game/posts', { name: 'Slow game', title: 'Oak', rung: 'still', media: ['tree.jpg'], ...wrong }, headers)).status, 400, JSON.stringify(wrong));
+  for (const wrong of [{ title: '' }, { rung: 'poster' }, { media: ['a.html'] }, { media: [] }, { doubts: [1] }]) {
+    assert.equal((await write('/api/slow-game/posts', { title: 'Oak', rung: 'still', media: ['tree.jpg'], ...wrong }, headers)).status, 400, JSON.stringify(wrong));
   }
 });
 
 test('two agents posting at once get a number each', async () => {
-  const headers = { authorization: `Bearer ${agent}` };
-  const begun = await Promise.all(Array.from({ length: 8 }, () => write('/api/busy-game/posts', { name: 'Busy game', title: 'Oak', rung: 'still', media: ['tree.jpg'] }, headers).then((answer) => answer.json())));
+  const headers = agentOf('Busy game');
+  const begun = await Promise.all(Array.from({ length: 8 }, () => write('/api/busy-game/posts', { title: 'Oak', rung: 'still', media: ['tree.jpg'] }, headers).then((answer) => answer.json())));
   assert.deepEqual(begun.map(({ id }) => id).toSorted((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8]);
 });
 
@@ -195,4 +200,80 @@ test('the command line names what is wrong with its key or its address, and neve
   assert.deepEqual([wrong.status, /does not know this key/.test(wrong.output), wrong.output.includes('a-key-that')], [1, true, false]);
   assert.match(project.runWith({ STUDIO_MAILBOX: 'http://studio.example', STUDIO_KEY: agent }, 'comments').output, /https address/);
   assert.match(project.runWith({ STUDIO_MAILBOX: 'http://localhost:9', STUDIO_KEY: agent }, 'comments').output, /does not answer/);
+});
+
+test('a comment is new until an agent said that it heard it', async () => {
+  const { run } = projectOf('Lossy game');
+  run('post', '--title', 'Oak', '--rung', 'still', '--media', 'tree.jpg');
+  assert.equal((await write('/comments', { post: 'lossy-game/1', verdict: 'good' }, { cookie: `${COOKIE}=${director}` })).status, 201);
+  const ask = async () => (await write('/api/lossy-game/comments', {}, agentOf('Lossy game'))).json();
+  assert.equal((await ask()).comments.length, 1);
+  assert.equal((await ask()).comments.length, 1);
+  assert.match(run('comments').output, /Oak, .*: good/);
+  assert.equal((await ask()).comments.length, 0);
+});
+
+test('two projects whose names give one key never touch each other', async () => {
+  const [bakery, museum, twin, dotted] = ['Пекарня', 'Музей', 'Twin game', 'twin.game'].map(projectOf);
+  for (const { run } of [bakery, museum, twin]) {
+    assert.equal(run('post', '--title', 'Logo', '--rung', 'still', '--media', 'tree.jpg', '--thing', 'logo').status, 0);
+  }
+  for (const args of [['post', '--title', 'Logo', '--rung', 'still', '--media', 'tree.jpg'], ['remove', '--thing', 'logo'], ['comments']]) {
+    const result = dotted.run(...args);
+    assert.equal(result.status, 1);
+    assert.match(result.output, /holds another project, "Twin game"/);
+  }
+  const { projects: listed, posts } = await (await signedIn('/feed.json')).json();
+  assert.equal(new Set(listed.map(({ key: one }) => one)).size, listed.length);
+  const spelled = (name) => write('/api/cafe/comments', {}, agentOf(name));
+  projectOf('Café'.normalize('NFC')).run('post', '--title', 'Cup', '--rung', 'still', '--media', 'tree.jpg');
+  assert.equal((await spelled('Café'.normalize('NFD'))).status, 200);
+  assert.equal(posts.filter(({ title, before }) => title === 'Logo' && before.length === 0).length, 3);
+});
+
+test('a take whose thing was removed on its way is refused, and says so', async () => {
+  const headers = agentOf('Race game');
+  projectOf('Race game').run('post', '--title', 'Oak', '--rung', 'still', '--media', 'tree.jpg', '--thing', 'oak');
+  await write('/api/race-game/posts', { title: 'Oak, softer', rung: 'still', media: ['tree.jpg'], thing: 'oak' }, headers);
+  assert.equal((await write('/api/race-game/remove', { thing: 'oak' }, headers)).status, 200);
+  await fetch(`${address}/api/race-game/media/2-1.jpg`, { method: 'PUT', headers, body: PICTURE });
+  const shown = await write('/api/race-game/posts/2/show', {}, headers);
+  assert.deepEqual([shown.status, /Post it again/.test((await shown.json()).error)], [400, true]);
+  assert.equal((await signedIn('/media/race-game/2-1.jpg')).status, 404);
+});
+
+test('a hundred projects, a large removal and a large clean stay far under the queries the free plan allows', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'studio-queries-'));
+  const { env, dispose } = await getPlatformProxy({ configPath: join(ROOT, 'wrangler.jsonc'), persist: { path: folder } });
+  try {
+    for (const file of readdirSync(join(ROOT, 'migrations'))) {
+      await env.DB.batch(readFileSync(join(ROOT, 'migrations', file), 'utf8').split(';\n').filter((sql) => sql.trim()).map((sql) => env.DB.prepare(sql)));
+    }
+    let queries = 0;
+    const counting = { prepare: (sql) => { queries += 1; return env.DB.prepare(sql); }, batch: (all) => env.DB.batch(all) };
+    const store = new CloudflareStore(counting, env.MEDIA);
+    const post = { title: 'Oak', rung: 'still', say: [], tags: [], doubts: [] };
+    for (let number = 0; number < 100; number += 1) {
+      const { id } = await store.begin(`game-${number}`, `Game ${number}`, post, ['a.jpg']);
+      await store.show(`game-${number}`, id);
+    }
+    const old = new Date(0).toISOString();
+    const records = (thing) => Array.from({ length: 30 }, (_, index) => ({ ...post, at: old, thing: thing ?? `thing ${index}`, media: [] }));
+    await store.addRecords('game-0', records('oak'));
+    await store.addRecords('game-1', records());
+    for (let id = 2; id <= 31; id += 1) {
+      await store.addComment('game-1', { post: id, at: old, verdict: 'good' });
+      await store.storeMedia('game-0', `${id}-1.jpg`, 'x', 'image/jpeg');
+    }
+    const cost = async (work) => { queries = 0; const result = await work(); return { result, queries }; };
+    const feed = await cost(() => store.all());
+    assert.deepEqual([feed.result.length, feed.queries <= 5], [100, true], `${feed.queries} queries`);
+    const cleaned = await cost(() => clean(store, 'game-1', 30));
+    assert.deepEqual([cleaned.result.length, cleaned.queries <= 10], [30, true], `${cleaned.queries} queries`);
+    const removed = await cost(() => remove(store, 'game-0', { thing: 'oak' }));
+    assert.deepEqual([removed.result.title, removed.queries <= 10], ['Oak', true], `${removed.queries} queries`);
+  } finally {
+    await dispose();
+    rmSync(folder, { recursive: true, force: true });
+  }
 });

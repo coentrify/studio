@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { clean, drop, readComments, readLooks, Refusal, remove } from './desk.mjs';
 import { Exit } from './exit.mjs';
 import { feedOf, inWords, keyOf, parsePost } from './format.mjs';
-import { isHandedOver, Mailbox } from './mailbox.mjs';
+import { isHandedOver, Mailbox, Unreachable } from './mailbox.mjs';
 import { serve } from './serve.mjs';
 import { FolderStore } from './stores/folder.mjs';
 
@@ -50,7 +50,8 @@ function folderDesk(folder) {
     drop: (thing) => orNone(() => drop(store, project, thing), refuseEmpty),
     remove: (what) => orNone(() => remove(store, project, what), refuseEmpty),
     clean: (days) => orNone(() => clean(store, project, days), () => []),
-    comments: (isAll) => orNone(() => readComments(store, project, isAll), () => []),
+    comments: (isAll) => orNone(() => readComments(store, project, isAll), () => ({ comments: [], upTo: 0 })),
+    confirm: async (upTo) => orNone(() => store.markRead(project, upTo), () => {}),
     looks: () => orNone(() => readLooks(store, project), () => []),
   };
 }
@@ -74,16 +75,25 @@ async function post(desk, { title, rung, media = [], say, tag, doubt, thing }) {
 
 async function printComments(desk, { all: isAll = false, wait: minutes }) {
   const until = Date.now() + numberOf('--wait', minutes ?? '0', WAIT_CAP_MINUTES) * MINUTE_MS;
-  let comments = await desk.comments(isAll);
+  // A connection that drops while waiting is tried again, and only the last look says that it failed.
+  const look = () => desk.comments(isAll).catch((error) => {
+    if (error instanceof Unreachable && Date.now() < until) {
+      return { comments: [] };
+    }
+    throw error;
+  });
+  let { comments, upTo } = await look();
   while (comments.length === 0 && Date.now() < until) {
     await wait(Math.min(desk instanceof Mailbox ? MAILBOX_LOOK_MS : LOOK_MS, Math.max(0, until - Date.now())));
-    comments = await desk.comments(isAll);
+    ({ comments, upTo } = await look());
   }
   for (const comment of comments) {
     console.log(`- post ${comment.post}, ${comment.title}, ${comment.at.slice(0, 16).replace('T', ' ')} UTC: ${inWords(comment).replace(/\s+/g, ' ')}`);
   }
   if (comments.length === 0) {
     console.log(`studio: no ${isAll ? '' : 'new '}comments`);
+  } else {
+    await desk.confirm(upTo);
   }
 }
 

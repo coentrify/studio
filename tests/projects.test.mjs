@@ -62,3 +62,14 @@ test('on a phone the control and the card stay within the screen', async () => {
   const box = await control('Sample website').boundingBox();
   assert.ok(box.x >= 0 && box.x + box.width <= 390, JSON.stringify(box));
 });
+
+test('a word the server will never take gives way to the next, and is named', async () => {
+  await page.route('**/comments', (route) => route.fulfill({ status: 400, json: { error: 'no' } }), { times: 1 });
+  await card('Five trees').getByLabel('Not good', { exact: true }).click();
+  await page.locator('#line', { hasText: 'was not kept' }).waitFor();
+  const saved = page.waitForResponse((answer) => answer.url().endsWith('/comments') && answer.status() === 201);
+  await card('Home page').getByLabel('Not good', { exact: true }).click();
+  await saved;
+  assert.match(saidIn('Sample website'), /not good/);
+  assert.equal(await page.locator('#send').textContent(), 'Send');
+});

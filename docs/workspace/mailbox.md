@@ -16,7 +16,7 @@ The online form of Studio, on Cloudflare: one place every agent posts to, and th
 - The director signs in once per device with a key. Each agent has a key of its own, which posts and reads what was said, and opens neither the page nor its media.
 - The database keeps the hash of a key alone. A key taken back opens nothing from that moment.
 - The command line goes to the mailbox where `STUDIO_MAILBOX` holds its address, and to the project's own folder where it does not.
-- `STUDIO_PROJECT` names the project where its folder does not carry its name. Agents that use one name post to one project.
+- `STUDIO_PROJECT` names the project where its folder does not carry its name. Agents that use one name post to one project, and a second name that gives the same key is refused.
 
 ## Trying It
 
@@ -46,7 +46,7 @@ A later version goes online with the same command.
 The limits of the free plans, from Cloudflare's own pages in December 2026.
 
 - Workers take 100,000 requests a day. An open page asks 17,000 times in a whole day, and not at all while its tab is hidden. An agent that waits for comments asks 4,300 times.
-- D1 reads 5 million rows and writes 100,000 a day, and holds 500 MB in one database. Past a limit it stops, and bills nothing. A page that asks again reads one row where nothing changed.
+- D1 reads 5 million rows and writes 100,000 a day, and holds 500 MB in one database. Past a limit it stops, and bills nothing. A page that asks again reads two rows where nothing changed. A request makes at most 50 queries, so the feed and a removal take a few however much they hold.
 - R2 holds 10 GB, and bills what comes after. So the mailbox takes no more media past 9 GB, by `STORAGE_CAP_GB` in `wrangler.jsonc`.
 - One file is at most 100 MB.
 

@@ -26,7 +26,7 @@ const bearerOf = (request) => request.headers.get('authorization')?.match(/^Bear
 const cookieOf = (request) => request.headers.get('cookie')?.split('; ').find((one) => one.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
 
 async function signIn(request, store, url) {
-  if (request.headers.get('origin') !== url.origin || Number(request.headers.get('content-length') ?? Number.NaN) > 1000) {
+  if (request.headers.get('origin') !== url.origin || !(Number(request.headers.get('content-length') ?? Number.NaN) <= 1000)) {
     return html(signInPage, 403);
   }
   const key = new URLSearchParams(await request.text()).get('key')?.trim();

@@ -19,7 +19,16 @@ const ADDRESS = /^([a-z0-9-]+)\/(\d+)$/;
 export const extensionOf = (name) => name.match(/\.[^./\\]+$/)?.[0].toLowerCase() ?? '';
 export const typeOf = (name) => TYPES[extensionOf(name)];
 export const isProjectKey = (key) => typeof key === 'string' && PROJECT_KEY.test(key);
-export const keyOf = (name) => name.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'project';
+
+// The key of a project from its name. Letters a key cannot hold leave a mark of the whole name in it, so two names in
+// another script never share one.
+export function keyOf(name) {
+  const plain = name.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+  const key = plain.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return /[^\P{L}a-z]|[^\P{N}0-9]/u.test(plain) || key === '' ? `${key || 'project'}-${markOf(name)}` : key;
+}
+const markOf = (text) => [...new TextEncoder().encode(text.normalize('NFC'))].reduce((mark, byte) => Math.imul(mark ^ byte, 0x01000193) >>> 0, 0x811c9dc5).toString(36);
+
 
 // A post is known everywhere by its project and its number in it, `inn-game/3`.
 export const addressOf = (project, id) => `${project}/${id}`;
@@ -28,6 +37,7 @@ export function parseAddress(address) {
   return project === undefined ? undefined : { project, id: Number(id) };
 }
 
+const trimmed = (texts) => texts.map((text) => text.trim()).filter(Boolean);
 const isTexts = (value) => Array.isArray(value) && value.every((one) => typeof one === 'string');
 
 // A post as it is kept, or the reason it is not whole. The media is a list of file names, of which only the kind counts.
@@ -46,11 +56,11 @@ export function parsePost({ title, rung, media, say = [], tags = [], doubts = []
   if (wrong !== undefined) {
     return { error: `the media of a ${rung} is one of ${Object.keys(kinds).join(', ')}, and ${wrong} is not ${RULE}` };
   }
-  const spoken = say.map((line) => line.trim()).filter(Boolean);
+  const spoken = trimmed(say);
   if (rung === WALKTHROUGH && spoken.length === 0) {
     return { error: `a walkthrough is told as well as shown: give each line it says with --say ${RULE}` };
   }
-  return { post: { title: title.trim(), rung, say: spoken, tags, doubts, thing } };
+  return { post: { title: title.trim(), rung, say: spoken, tags: trimmed(tags), doubts: trimmed(doubts), thing } };
 }
 
 export const mediaNames = (id, media) => media.map((file, index) => `${id}-${index + 1}${extensionOf(file)}`);

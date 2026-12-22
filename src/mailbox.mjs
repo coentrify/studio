@@ -16,6 +16,9 @@ export function isHandedOver(address) {
   return true;
 }
 
+// The mailbox could not be reached or failed, which another try can mend.
+export class Unreachable extends Refusal {}
+
 export class Mailbox {
   constructor(address, project) {
     this.address = URL.canParse(address) ? new URL(address) : undefined;
@@ -33,15 +36,18 @@ export class Mailbox {
       answer = await fetch(new URL(`/api/${this.project.key}/${path}`, this.address), {
         method,
         redirect: 'error',
-        headers: { ...(key ? { authorization: `Bearer ${key}` } : {}), ...(value ? { 'content-type': 'application/json' } : {}), ...headers },
+        headers: { 'x-studio-project': encodeURIComponent(this.project.name), ...(key ? { authorization: `Bearer ${key}` } : {}), ...(value ? { 'content-type': 'application/json' } : {}), ...headers },
         body: value ? JSON.stringify(value) : file,
       });
     } catch (error) {
-      throw new Refusal(`the mailbox does not answer: ${error.cause?.code ?? error.cause?.message ?? error.message}`);
+      throw new Unreachable(`the mailbox does not answer: ${error.cause?.code ?? error.cause?.message ?? error.message}`);
     }
     const result = await answer.json().catch(() => ({}));
     if (answer.status === 401) {
       throw new Refusal('the mailbox does not know this key. The director gives a key, set as STUDIO_KEY or as a network secret of the environment');
+    }
+    if (answer.status >= 500) {
+      throw new Unreachable(result.error ?? `the mailbox answers ${answer.status}`);
     }
     if (!answer.ok) {
       throw new Refusal(result.error ?? `the mailbox answers ${answer.status}`);
@@ -55,7 +61,7 @@ export class Mailbox {
     if (large !== undefined) {
       throw new Refusal(`${large} is over ${MEDIA_CAP / 1_000_000} MB, the most the mailbox takes in one file`);
     }
-    const { id, media } = await this.#call('POST', 'posts', { value: { ...post, name: this.project.name, media: files } });
+    const { id, media } = await this.#call('POST', 'posts', { value: { ...post, media: files } });
     for (const [index, name] of media.entries()) {
       await this.#call('PUT', `media/${name}`, { file: await openAsBlob(files[index]), headers: { 'content-type': 'application/octet-stream' } });
     }
@@ -77,6 +83,10 @@ export class Mailbox {
 
   comments(isAll) {
     return this.#call('POST', 'comments', { value: { isAll } });
+  }
+
+  confirm(upTo) {
+    return this.#call('POST', 'heard', { value: { upTo } });
   }
 
   looks() {

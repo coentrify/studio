@@ -18,6 +18,38 @@ const lines = (path) => (existsSync(path) ? readFileSync(path, 'utf8').split('\n
 const append = (path, value) => appendFileSync(path, `${JSON.stringify(value)}\n`);
 const stamp = (path) => (existsSync(path) ? `${statSync(path).size}.${Math.round(statSync(path).mtimeMs)}` : '-');
 
+const LOCK = 'lock';
+const LOCK_LOOK_MS = 20;
+const LOCK_STALE_MS = 10_000;
+
+// Runs one write at a time in a folder, whichever process asks. A lock left by a run that died is taken over.
+function alone(folder, write) {
+  const lock = join(folder, LOCK);
+  while (!takes(lock)) {
+    if (Date.now() - (statSync(lock, { throwIfNoEntry: false })?.mtimeMs ?? Date.now()) > LOCK_STALE_MS) {
+      rmSync(lock, { recursive: true, force: true });
+    } else {
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, LOCK_LOOK_MS);
+    }
+  }
+  try {
+    return write();
+  } finally {
+    rmSync(lock, { recursive: true, force: true });
+  }
+}
+function takes(lock) {
+  try {
+    mkdirSync(lock);
+    return true;
+  } catch (error) {
+    if (error.code === 'EEXIST') {
+      return false;
+    }
+    throw error;
+  }
+}
+
 export class FolderStore {
   #list() {
     const path = join(home(), LIST);
@@ -31,22 +63,26 @@ export class FolderStore {
   // Puts the project of a folder on the list, once, and gives its key. Two folders of one name get a key each.
   join(folder) {
     const root = realpathSync(folder);
-    const list = this.#list();
-    const known = list.find((one) => one.root === root);
+    const known = this.#list().find((one) => one.root === root);
     if (known !== undefined) {
       return known.key;
     }
-    const name = basename(root);
-    const wanted = keyOf(name);
-    let key = wanted;
-    for (let number = 2; list.some((one) => one.key === key); number += 1) {
-      key = `${wanted}-${number}`;
-    }
     mkdirSync(home(), { recursive: true });
-    const draft = join(home(), `${LIST}.${process.pid}`);
-    writeFileSync(draft, `${JSON.stringify([...list, { key, name, root }], null, 2)}\n`);
-    renameSync(draft, join(home(), LIST));
-    return key;
+    return alone(home(), () => {
+      const list = this.#list();
+      const name = basename(root);
+      const wanted = keyOf(name);
+      let key = list.find((one) => one.root === root)?.key ?? wanted;
+      for (let number = 2; list.some((one) => one.key === key && one.root !== root); number += 1) {
+        key = `${wanted}-${number}`;
+      }
+      if (!list.some((one) => one.root === root)) {
+        const draft = join(home(), `${LIST}.draft`);
+        writeFileSync(draft, `${JSON.stringify([...list, { key, name, root }], null, 2)}\n`);
+        renameSync(draft, join(home(), LIST));
+      }
+      return key;
+    });
   }
 
   // The project of a folder that holds posts, or nothing. A folder from before the list joins it here.
@@ -57,6 +93,10 @@ export class FolderStore {
   // A folder that is gone is skipped, and is back once the folder is.
   async projects() {
     return this.#list().filter(({ root }) => existsSync(join(root, FOLDER, RECORDS))).map(({ key, name }) => ({ key, name }));
+  }
+
+  async all() {
+    return Promise.all((await this.projects()).map(async (project) => ({ ...project, records: await this.records(project.key), comments: await this.comments(project.key) })));
   }
 
   async version() {
@@ -80,16 +120,22 @@ export class FolderStore {
     const root = join(folder, FOLDER);
     mkdirSync(join(root, 'media'), { recursive: true });
     writeFileSync(join(root, '.gitignore'), '*\n');
-    const id = lines(join(root, RECORDS)).length + 1;
-    const media = mediaNames(id, files);
-    files.forEach((file, index) => copyFileSync(file, join(root, 'media', media[index])));
-    append(join(root, RECORDS), { id, at: new Date().toISOString(), ...post, media });
+    const id = alone(root, () => {
+      const next = lines(join(root, RECORDS)).length + 1;
+      const media = mediaNames(next, files);
+      files.forEach((file, index) => copyFileSync(file, join(root, 'media', media[index])));
+      append(join(root, RECORDS), { id: next, at: new Date().toISOString(), ...post, media });
+      return next;
+    });
     this.join(folder);
     return id;
   }
 
-  async addRecord(project, record) {
-    append(this.#path(project, RECORDS), { id: lines(this.#path(project, RECORDS)).length + 1, ...record });
+  async addRecords(project, records) {
+    alone(this.#path(project), () => {
+      const last = lines(this.#path(project, RECORDS)).length;
+      records.forEach((record, index) => append(this.#path(project, RECORDS), { id: last + index + 1, ...record }));
+    });
   }
 
   async addComment(project, comment) {
@@ -110,9 +156,14 @@ export class FolderStore {
     writeFileSync(this.#path(project, READ), String(count));
   }
 
+  // The size of a file a post holds, or nothing for any other name.
   async sizeOf(project, name) {
-    const path = this.#path(project, 'media', name);
-    return existsSync(path) ? statSync(path).size : undefined;
+    const isHeld = (await this.projects()).some(({ key }) => key === project) && (await this.records(project)).some(({ media }) => media.includes(name));
+    return isHeld ? statSync(this.#path(project, 'media', name), { throwIfNoEntry: false })?.size : undefined;
+  }
+
+  async kept(project, names) {
+    return names.filter((name) => existsSync(this.#path(project, 'media', name)));
   }
 
   async media(project, name, start, length) {

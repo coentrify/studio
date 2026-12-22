@@ -1,6 +1,6 @@
 // Answers a request for the page, its feed and its media, and takes what the director says. The server on this machine
 // and the online mailbox both answer through here, each with its own store.
-import { feedOf, isOptionOf, parseAddress, parseComment, typeOf } from './format.mjs';
+import { feedOf, isOptionOf, isProjectKey, parseAddress, parseComment, typeOf } from './format.mjs';
 
 const BODY_CAP = 20_000;
 const RANGE = /^bytes=(\d+)-(\d*)$/;
@@ -41,15 +41,13 @@ async function sendFeed(request, store) {
   if (request.headers.get('if-none-match')?.replace(/^W\//, '') === tag) {
     return new Response(null, { status: 304, headers });
   }
-  const projects = await Promise.all((await store.projects()).map(async (project) => ({ ...project, records: await store.records(project.key), comments: await store.comments(project.key) })));
-  return json(feedOf(projects), 200, headers);
+  return json(feedOf(await store.all()), 200, headers);
 }
 
 // Sends a file whole or by the range a video player asks for, which Safari needs to play at all.
 async function sendMedia(request, store, path) {
   const [project, name, ...rest] = path.split('/');
-  const isKnown = rest.length === 0 && name !== undefined && (await store.projects()).some(({ key }) => key === project) && (await store.records(project)).some(({ media }) => media.includes(name));
-  const size = isKnown ? await store.sizeOf(project, name) : undefined;
+  const size = rest.length === 0 && name !== undefined && isProjectKey(project) ? await store.sizeOf(project, name) : undefined;
   if (size === undefined) {
     return json({ error: 'no such media' }, 404);
   }

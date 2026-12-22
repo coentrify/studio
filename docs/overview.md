@@ -92,6 +92,10 @@ What Studio does. The director only looks and reacts, and Studio works out where
 - In the mailbox, another site writes nothing and signs nobody in.
 - In the mailbox, a post shows once its media arrived, and agents posting at once get a number each.
 - A full mailbox takes no more media.
+- A comment is new until an agent said that it heard it, so one lost on its way comes again.
+- Two projects whose names give one key never touch each other.
+- A take whose thing was removed on its way is refused.
+- A word the server will never take gives way to the next, and the page says so.
 - The setup makes only what is missing.
 - In a browser, the wheel scrolls the page over a model the pointer only rests on, and zooms one the pointer was moved onto.
 - In a browser, a good thing goes to the archive and comes back, a version is picked with one button, and an order is told from a remark.

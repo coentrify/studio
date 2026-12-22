@@ -12,21 +12,22 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const isWhole = (value) => Number.isInteger(value) && value >= 0;
 
-async function begin({ store, project }, { name, media, ...fields }) {
+async function begin({ store, project, name }, { media, ...fields }) {
   const { error, post } = parsePost({ ...fields, media });
-  if (error !== undefined || typeof name !== 'string' || !name.trim() || name.length > NAME_CAP || media.length > MEDIA_COUNT_CAP) {
-    throw new Refusal(error ?? `a post needs the name of its project, and holds at most ${MEDIA_COUNT_CAP} files`);
+  if (error !== undefined || media.length > MEDIA_COUNT_CAP) {
+    throw new Refusal(error ?? `a post holds at most ${MEDIA_COUNT_CAP} files`);
   }
-  return store.begin(project, name.trim(), post, media);
+  return store.begin(project, name, post, media);
 }
 
 async function show({ store, project }, id) {
   const begun = await store.begun(project, id);
-  const sizes = await Promise.all((begun?.media ?? []).map((name) => store.sizeOf(project, name)));
-  if (begun === undefined || sizes.includes(undefined)) {
+  if (begun?.media === undefined || (await store.kept(project, begun.media)).length < begun.media.length) {
     throw new Refusal(`post ${id} is not waiting to be shown, or its media has not arrived`);
   }
-  await store.show(project, id);
+  if (!(await store.show(project, id))) {
+    throw new Refusal('the thing was taken off the page while its new take was on its way. Post it again');
+  }
   return { id };
 }
 
@@ -72,6 +73,13 @@ const CALLS = {
   },
   clean: cleanUp,
   comments: ({ store, project }, { isAll }) => readComments(store, project, isAll === true),
+  heard: async ({ store, project }, { upTo }) => {
+    if (!isWhole(upTo)) {
+      throw new Refusal('a call names how many comments it heard');
+    }
+    await store.markRead(project, upTo);
+    return { upTo };
+  },
 };
 
 async function answer(context, request, [call, name, last]) {
@@ -97,6 +105,16 @@ async function answer(context, request, [call, name, last]) {
   return CALLS[call](context, value);
 }
 
+// The project's name comes with every call, so two whose names give one key never touch each other's things.
+function nameOf(request) {
+  try {
+    const name = decodeURIComponent(request.headers.get('x-studio-project') ?? '').trim().normalize('NFC');
+    return name === '' || name.length > NAME_CAP ? undefined : name;
+  } catch {
+    return undefined;
+  }
+}
+
 // Answers /api/<project>/<call>.
 export async function respondToAgent(request, { store, storageCap }) {
   const [project, ...path] = new URL(request.url).pathname.split('/').slice(2);
@@ -104,7 +122,12 @@ export async function respondToAgent(request, { store, storageCap }) {
     return json({ error: 'no such project' }, 404);
   }
   try {
-    const result = await answer({ store, project, storageCap }, request, path);
+    const name = nameOf(request);
+    const known = await store.nameOf(project);
+    if (name === undefined || (known !== undefined && known !== name)) {
+      throw new Refusal(name === undefined ? 'a call names its project' : `the mailbox holds another project, "${known}", by the key ${project}. Give this one a name of its own in STUDIO_PROJECT`);
+    }
+    const result = await answer({ store, project, name, storageCap }, request, path);
     return result === undefined ? json({ error: 'no such call' }, 404) : json(result);
   } catch (error) {
     if (error instanceof Refusal) {

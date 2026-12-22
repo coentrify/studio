@@ -10,7 +10,7 @@ How Studio is checked, and what runs when.
 
 - `npm run test:script` - the script: posts, comments, the served feed and the export
 - `npm run test:page` - the page in Chromium, on the sample projects, with no network
-- `npm run test:mailbox` - the online mailbox in Cloudflare's emulator, with a browser, and its setup against a stand-in, so nothing reaches Cloudflare
+- `npm run test:mailbox` - the online mailbox in Cloudflare's emulator, with a browser, and its setup against a stand-in, so nothing reaches Cloudflare. The stand-in answers what the real tool was seen to answer, exit codes included
 - `npm run test:hygiene` - the repository itself: the fixed waits, the entry point and the checks a commit reaches
 - `npm run lint` - the scripts and the tests
 - `npm test` - all of them
