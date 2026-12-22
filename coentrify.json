@@ -1,7 +1,7 @@
 {
   "source": "https://github.com/coentrify/coentrify",
   "package": "coentrify",
-  "version": "0.9.4",
+  "version": "0.9.7",
   "folders": {
     "docs": "docs",
     "standards": "standards"
@@ -9,7 +9,8 @@
   "workflow": "simple",
   "records": [
     "changelog",
-    "healing-log"
+    "healing-log",
+    "lessons"
   ],
   "healing": "automatic",
   "update": "automatic",
@@ -88,7 +89,11 @@
       "verify-apis-against-docs-and-the-installed-artifact": "tracked",
       "verify-control-before-rename": "tracked",
       "work-ends-with-a-look-back-the-lesson": "tracked",
-      "work-ends-with-a-look-back": "tracked"
+      "work-ends-with-a-look-back": "tracked",
+      "a-cold-look-judges-the-result-the-job-of-each-part": "tracked",
+      "a-product-is-seen-before-it-is-taken-apart": "tracked",
+      "work-ends-with-a-look-back-the-question": "tracked",
+      "work-ends-with-a-look-back-the-signal": "tracked"
     },
     "code": {
       "code-craft-terms": "tracked",
@@ -202,7 +207,9 @@
       "ui-craft-terms": "tracked",
       "visual-grouping": "tracked",
       "walk-the-users-journey": "tracked",
-      "ui-variants-by-function-not-by-color": "tracked"
+      "ui-variants-by-function-not-by-color": "tracked",
+      "a-screen-asks-one-thing": "tracked",
+      "everything-on-a-screen-earns-its-place": "tracked"
     },
     "web": {
       "always-use-design-tokens-for-colors": "tracked",

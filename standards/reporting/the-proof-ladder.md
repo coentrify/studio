@@ -35,3 +35,7 @@ A walkthrough is told like a colleague showing a colleague:
 - A recap in one or two sentences.
 
 A walkthrough has subtitles, so it also works without sound. The feature's overview test gives the footage.
+
+## Studio
+
+[Coentrify Studio](https://github.com/coentrify/studio) is a page where the director looks at the proofs, turns the 3D ones and judges by tapping or typing. Studio is an option, and coentrify does not recommend it yet: Studio is new, and how far along it is stands in its own repository. Before a project uses Studio, the agent reads its readme and tries it, and the director decides whether it fits.

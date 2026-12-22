@@ -6,6 +6,7 @@ Why the project follows coentrify the way it does. The state of every standard i
 - Modules - what was adopted, and why
 - Left Out - what was not, and when to look again
 - Tools - how the checks are wired
+- Offered - what waits for the director's answer
 
 ## Settings
 
@@ -41,3 +42,8 @@ Why the project follows coentrify the way it does. The state of every standard i
 - The git hooks stand in `.githooks/`, turned on by `npm run install:hooks`. A `prepare` script, as husky uses, would make npm install every development dependency for each project that runs Studio from GitHub.
 - The checks run on the commit that reaches them, page tests included, since no pipeline runs them after.
 - ESLint and commitlint hold the rules of Code, Scripts and Commits that code can check.
+
+## Offered
+
+- The Pipeline Stands Before It Is Needed, in Tooling, from 0.9.5: a small pipeline that runs the checks on a clean machine with each push.
+- The Life Of A Branch, in Git, from 0.9.5: when each kind of branch goes, and when main is guarded.

@@ -43,7 +43,7 @@ Agents that work at the same time should not conflict.
 - Where builders work in worktrees of one repository, a builder's branch stays local and is never pushed, since the conductor lands it from the shared repository. Only main and the branches `promoted` in `coentrify.json` names are pushed, and a pre-push hook refuses any other branch.
 - An agent builds only in its own worktree. A build on the main tree runs one at a time through a build lock, so the wiki served from it is never overwritten halfway.
 - Before a landing, the conductor reads the exit status of every check it ran, the game's checks included, and the closing line of the main checks, never a piped or counted output ([Gate Commits On Exit Codes](../commits/gate-commits-on-exit-codes.md)).
-- After any undone landing, `git merge-tree --write-tree main <branch>` is read before a landing is reported.
+- After any undone landing, `git merge-tree --write-tree main refs/heads/<branch>` is read before a landing is reported.
 - Before its story merges, the builder rebases the branch onto main and runs the main checks green on its last commit, with nothing beside it, the development build's warnings read. A check whose pass the record holds on the branch's tree before the rebase carries it when main's new change reaches nothing of that check ([Test Design: Run What A Change Reaches](../tests/test-design-run-what-a-change-reaches.md#a-rebase)). The merge script lands a branch main has moved past as it is when main's new change meets nothing the branch changes, no file and no slow check both pick, and names the checks that passed on the tree it lands.
 - A branch whose change meets main's new change goes back to its builder, which rebases it in its own worktree. The conductor never lands a copy, since the ignored videos stand in the builder's worktree alone.
 - A landing that changes the app's shell, its routes, how screens load or what boots first gets the whole browser suite in its builder's worktree before it merges.
@@ -54,13 +54,13 @@ Agents that work at the same time should not conflict.
 - Once a story's landing is reported, the conductor ends the builder's session in the landing's turn, confirms its worktree is gone, then deletes its branch. Another agent's worktree goes after its final report, never at a landing.
 - Once the session ends, the worktree's removal and the branch's deletion run in one command through the landing's cleanup script, which removes the worktree and deletes the branch under the conditions below, and refuses on any doubt, naming what it kept and why.
 - Ending a session can leave its worktree on disk, so the cleanup reads `git worktree list` afterward.
-- A branch has landed when merging it into main changes nothing: `git merge-tree --write-tree main <branch>` prints main's own tree. `git cherry` and `git merge-base --is-ancestor` list a squashed branch's commits as missing.
+- A branch has landed when merging it into main changes nothing: `git merge-tree --write-tree main refs/heads/<branch>` prints main's own tree. A tag with the branch's name wins over the short name. `git cherry` and `git merge-base --is-ancestor` list a squashed branch's commits as missing.
 - A builder's worktree still listed goes with `git worktree remove` once it is clean and its branch has landed, never with `--force`.
 - Whether the branch has landed is read before a removal, since git removes a detached worktree whose change main lacks without a word.
 - A worktree that holds a change, or a change main lacks, is reported to the director and never removed.
 - A lock an agent's harness set on its worktree is no doubt on its own: the cleanup unlocks a clean, landed worktree before removing it, and leaves the lock on any other.
 - A branch is deleted only once it has landed, never by a wider pattern than the branches checked.
-- A remote copy of the branch, a stray push, is read by `git merge-tree --write-tree main <copy>` with the branch, and deleted on its remote with it, `git push <remote> --delete <branch>`.
+- A remote copy of the branch, a stray push, is read at the commit the remote holds now, and deleted with the branch at that commit alone.
 
 ## Related
 

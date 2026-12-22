@@ -4,12 +4,14 @@ The Behavior standards: how an agent works and what an agent checks.
 
 - [A Base Is Made With The Same Care](a-base-is-made-with-the-same-care.md) - a color or a texture is a part with a parent, a role and siblings, made on its own, and what could be shared counts as shared at its first use
 - [A Cold Look Judges The Result](a-cold-look-judges-the-result.md) - a fresh agent says what it sees in a result before it knows what was meant, and the design is held against that
+- [A Cold Look Judges The Result: The Job Of Each Part](a-cold-look-judges-the-result-the-job-of-each-part.md) - a fresh judge says what each part is for and which one could not do its job, a hint that finds the fault no criterion names
 - [A Cold Look Judges The Result: The Open Question](a-cold-look-judges-the-result-the-open-question.md) - three answers with how sure the judge is, from a question that names nothing and offers no choices
 - [A Few Before Many](a-few-before-many.md) - what many things will share is set up with the first of its kind and proven on a few, before the many are made
 - [A Go Before Work Elsewhere](a-go-before-work-elsewhere.md) - never start work in another project, or a session that outlives this one, without an explicit go. "Next is X" names only the topic. Projects come from the director's words, never a recent-folders list
 - [A Maybe Is A Trigger To Investigate](a-maybe-is-a-trigger-to-investigate.md) - an idea the director phrases with uncertainty gets investigated in the same pass, never parked
 - [A Name Describes Its Unit](a-name-describes-its-unit.md) - a name describes its unit clearly and precisely, neither too broad nor too narrow
 - [A Part Names What It Touches](a-part-names-what-it-touches.md) - a spec names what a part sits on, holds and meets, and a change is tried with those few, one layer up and one down
+- [A Product Is Seen Before It Is Taken Apart](a-product-is-seen-before-it-is-taken-apart.md) - the vibe in words, the key moments in concepts until one style stands, and the parts listed from the picked pictures
 - [A Quiet Tree While A Suite Runs](a-quiet-tree-while-a-suite-runs.md) - no source edits while a suite runs on a live dev server
 - [A Suggestion Is A Signal](a-suggestion-is-a-signal.md) - a loose suggestion holds a feeling and a guess at the fix: the feeling is always relevant, it is read more than one way, the cause is found by the expert, and the suggestion is weighed as one fix
 - [A Suggestion Is A Signal: What The Eye Catches First](a-suggestion-is-a-signal-what-the-eye-catches-first.md) - a remark names what was noticed first and hides what lies under it, and faults on several layers mean a layer was dressed up before it held
@@ -74,3 +76,5 @@ The Behavior standards: how an agent works and what an agent checks.
 - [Verify Control Before Rename](verify-control-before-rename.md) - trace a control to its handler before relabeling it
 - [Work Ends With A Look Back](work-ends-with-a-look-back.md) - open questions at the end of every piece of work, a score and what would have made it ten points higher, and a change to what the next agent reads
 - [Work Ends With A Look Back: The Lesson](work-ends-with-a-look-back-the-lesson.md) - a lesson in one form, what happened, its cause and the change it asks for, written by who did the work and judged by who did not
+- [Work Ends With A Look Back: The Question](work-ends-with-a-look-back-the-question.md) - which question would have led to a better result, and the change to the system that has it answered before the next start
+- [Work Ends With A Look Back: The Signal](work-ends-with-a-look-back-the-signal.md) - a lesson follows a correction, a yes after several rounds, more tries than usual or a piece of work that ends, and never a count of the work

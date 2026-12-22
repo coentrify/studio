@@ -15,7 +15,7 @@ A thing designed as one whole leaves its small parts undecided: a surface withou
 
 ### The Approach
 
-- The design works out a picked concept ([Concepts Come Before The Design](concepts-come-before-the-design.md)).
+- The design works out a picked concept ([Concepts Come Before The Design](concepts-come-before-the-design.md)), and a whole product the picked pictures of its key moments ([A Product Is Seen Before It Is Taken Apart](a-product-is-seen-before-it-is-taken-apart.md)).
 - The design picks its approach first, and the ticket names it.
 - Composition from references, for a thing that exists in the world: the references are gathered first, then decomposed. Most things are designed this way.
 - Engineering from the need, from first principles, for a thing whose world has rules other than reality's. For a thing that exists, engineering from the need reinvents the wheel.

@@ -16,6 +16,7 @@ Parts brought together in passing leave one more variant beside the old ones. Do
 ## The Steps
 
 - Inventory: every instance is found and listed with its differences ([Sweeps Enumerate Into Tech-Debt First](sweeps-enumerate-into-tech-debt-first.md)), and all of them stand side by side on one sheet.
+- Vibe: the feeling the product goes for is written down and judged, since a system drawn from a weak look spreads it ([A Product Is Seen Before It Is Taken Apart](a-product-is-seen-before-it-is-taken-apart.md#a-product-that-stands)).
 - System: the design system is drawn from the best of what stands, filled where it lacks, and shown to the director ([A Few Before Many](a-few-before-many.md)).
 - Extract: each part gets its one home, such as a button component, and looks exactly as before, each difference a named variant with its old values, marked as leaving where the system has no place for it.
 - Converge: the variants are merged into the few the system needs. The director sees which ones go, old beside new, before the pages change.

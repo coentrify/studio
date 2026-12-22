@@ -18,7 +18,8 @@ A maker sees what was meant. A beard that looks like a plank of wood passes ever
 - What a style means to be read loosely, such as a cartoon beard, is asked in that style's terms.
 - Options in a set that the judge cannot tell apart go back.
 - A result that could belong to any product goes back, however clean it is.
-- What reads as meant is then scored ([Quality Has A Number](quality-has-a-number.md)).
+- What reads as meant is then asked for the job of each part, which brings out a fault no criterion names ([A Cold Look Judges The Result: The Job Of Each Part](a-cold-look-judges-the-result-the-job-of-each-part.md)).
+- What reads as meant is also scored ([Quality Has A Number](quality-has-a-number.md)).
 - A gap goes back to the design where the design allows it, and to the builder where the build departs from it.
 - After two rounds with the same gap, the approach is changed, never tuned again ([Fix The Root Cause](fix-the-root-cause.md)).
 

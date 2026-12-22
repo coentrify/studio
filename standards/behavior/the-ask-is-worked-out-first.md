@@ -16,6 +16,8 @@ An ask is short because the director trusts the rest to be known. A builder hand
 - What is missing: a system the ask rests on ([A Few Before Many](a-few-before-many.md)), and each new thing it needs.
 - What good looks like: what makes the result belong to this product, such that it would look wrong in another.
 
+- How good it has to be: the level the director wants here, shown by a thing they accepted or a reference, since a prototype and a finished screen differ ([Quality Has A Number](quality-has-a-number.md)).
+
 ## Playing It Back
 
 - A gap the project's docs answer is filled from them, and stands under veto.

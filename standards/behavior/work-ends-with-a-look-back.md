@@ -12,6 +12,7 @@ Every piece of work ends with open questions about how it went, and with a chang
 - What would have made it ten points higher?
 - What does the director say about it, in their own words?
 - Which part took the most tries, and how many would be normal?
+- Which question, answered before the start, would have led to a better result ([The Question](work-ends-with-a-look-back-the-question.md))?
 
 ## Answering Them
 
@@ -30,11 +31,10 @@ Every piece of work ends with open questions about how it went, and with a chang
 - The change is proposed in the lesson, and made once the lesson is kept, the way `healing` in `coentrify.json` says, sharpening what stands before anything is added.
 - The change is held against the work it came from: would it have made the first try right?
 - A one-time slip changes nothing, and the lesson says so with its reason ([The Cost Of A Rule](always-make-no-mistakes-a-rule-or-a-check.md#the-cost-of-a-rule)).
-- The next brief for that kind of work names the last lesson. A lesson that comes back means its change was too weak.
 
 ## The Lesson
 
-- The look back ends in a lesson, in one form: what happened, its cause, what would have made it ten points higher, and the change it asks for ([The Lesson](work-ends-with-a-look-back-the-lesson.md)).
+- The look back ends in a lesson, in one form: what happened, its cause, the question nobody asked, what would have made it ten points higher, and the change ([The Lesson](work-ends-with-a-look-back-the-lesson.md)).
 - Whoever did the work writes the lesson, and somebody else judges whether it is true and worth its change.
 - A ticket keeps its lesson in its Done part, and a story's last landing looks back on the whole story.
 - The report to the director leaves the lesson out, apart from a change made under veto.
@@ -42,6 +42,7 @@ Every piece of work ends with open questions about how it went, and with a chang
 
 ## Related
 
+- [The Signal](work-ends-with-a-look-back-the-signal.md)
 - [Stuck Means An Earlier Step](stuck-means-an-earlier-step.md)
 - [Always Make No Mistakes](always-make-no-mistakes.md)
 - [Code Review Compounds Into Patterns And Sweeps](code-review-compounds-into-patterns-and-sweeps.md)
