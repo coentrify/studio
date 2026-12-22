@@ -1,0 +1,22 @@
+{
+  "name": "coentrify-studio",
+  "version": "0.1.0",
+  "description": "A page where the director judges what was made: look, tap, talk.",
+  "private": true,
+  "type": "module",
+  "license": "MIT-0",
+  "repository": "github:coentrify/studio",
+  "engines": { "node": ">=22" },
+  "bin": { "studio": "src/studio.mjs" },
+  "files": ["src"],
+  "scripts": {
+    "example": "node example/start.mjs",
+    "test": "npm run test:script && npm run test:page",
+    "test:script": "node --test tests/studio.test.mjs",
+    "test:page": "node --test tests/page.test.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0",
+    "three": "0.180.0"
+  }
+}

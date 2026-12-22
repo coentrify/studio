@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Studio</title>
+<meta name="claude:search" content="A viewer for judging what was made: a feed to scroll through, with pictures, clips, sounds and 3D models that turn by dragging and open large to zoom in. A tap judges a thing, and what is typed or said lands on the thing on screen. Play runs through everything as a told presentation.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/" } }</script>
+<style>
+  :root { color-scheme: dark; --ground: #111214; --raised: #1d1f22; --line: #34373b; --ink: #f4f3f1; --soft: #a9acb0; --live: #ff5a4f; --side: 264px; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  button, textarea { font: inherit; color: inherit; }
+  button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; border: 0; background: none; min-height: 40px; padding: 6px 14px; border-radius: 20px; white-space: nowrap; }
+  button:hover { background: var(--raised); }
+  button[aria-pressed=true] { background: var(--ink); color: var(--ground); }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  svg { display: block; flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+  header { display: none; }
+  #side { position: fixed; z-index: 4; inset: 0 auto 0 0; width: var(--side); overflow-y: auto; padding: 20px 12px 90px; border-right: 1px solid var(--line); background: var(--ground); scrollbar-width: thin; }
+  h1 { margin: 0 10px 10px; font-size: 18px; line-height: 1.3; }
+  .modes { display: flex; gap: 4px; margin-bottom: 18px; } .modes button { flex: 1; background: var(--raised); font-size: 14px; } .modes button[aria-pressed=true] { background: var(--ink); }
+  summary { padding: 7px 10px; border-radius: 8px; cursor: pointer; color: var(--soft); font-size: 13px; font-weight: 600; } summary:hover { background: var(--raised); }
+  summary span { float: right; font-weight: 400; }
+  details { margin-bottom: 8px; } details.done { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 12px; }
+  #index button { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; min-height: 40px; padding: 5px 10px; border-radius: 8px; text-align: start; font-size: 14px; line-height: 1.3; white-space: normal; }
+  #index .thumb { border-radius: 5px; aspect-ratio: 4 / 3; font-size: 14px; } #index .label { padding: 0; }
+  #index button[aria-current=true] { background: var(--raised); box-shadow: inset 3px 0 0 var(--ink); }
+  #index .state { color: var(--soft); font-size: 12px; }
+  main { margin-left: var(--side); padding: 32px 32px 120px; }
+  #feed { max-width: 720px; margin: auto; }
+  .folder { font-weight: 700; margin: 0 0 20px; font-size: 28px; line-height: 1.2; letter-spacing: -.01em; }
+  article { margin-bottom: 80px; scroll-margin: 24px 0 100px; }
+  h2 { margin: 0; font-size: 21px; line-height: 1.3; }
+  article > .line { margin: 4px 0 0; color: var(--soft); max-width: 62ch; }
+  .versions { margin-top: 16px; display: grid; gap: 12px; }
+  .choice .versions { margin-top: 10px; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); }
+  .choice .versions .view { aspect-ratio: 16 / 9; border-radius: 10px; }
+  .stage { margin-top: 16px; }
+  figure { margin: 0; }
+  .view { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 14px; background: var(--raised); }
+  .media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .versions .choosable .media { object-fit: cover; }
+  canvas.media { cursor: grab; touch-action: pan-y; }
+  canvas.media:active { cursor: grabbing; }
+  .tools { position: absolute; z-index: 1; right: 10px; bottom: 10px; display: flex; gap: 6px; }
+  .tools button { width: 40px; padding: 0; font-size: 20px; line-height: 1; display: grid; place-items: center; background: #111214cc; }
+  .tools button:hover { background: var(--ground); }
+  .choosable { position: relative; border-radius: 12px; }
+  .choice .choosable { cursor: pointer; }
+  .choice .choosable:hover { box-shadow: 0 0 0 2px var(--soft); }
+  .choosable.open { box-shadow: 0 0 0 3px var(--ink); }
+  .pick { background: var(--raised); }
+  .pick:hover { background: var(--line); } .pick[aria-pressed=true] { background: var(--ink); }
+  .sounds .versions { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .sounds figure { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+  audio { width: 100%; height: 44px; display: block; }
+  .clip { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+  .clip button { width: 40px; padding: 0; flex: none; font-size: 13px; }
+  .clip input { flex: 1; height: 28px; accent-color: var(--ink); }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
+  .thumb-button { width: 52px; height: 44px; padding: 0; display: grid; place-items: center; }
+  .actions > .main { background: var(--ink); color: var(--ground); font-weight: 600; }
+  .actions > button.thumb-button { width: 52px; height: 44px; padding: 0; display: grid; place-items: center; background: var(--raised); }
+  .actions > button.thumb-button[aria-pressed=true], .actions > button[aria-pressed=true] { background: var(--ink); }
+  .actions > .new { background: var(--raised); }
+  .takes { margin-left: auto; display: flex; padding: 2px; border-radius: 20px; background: var(--raised); font-size: 14px; }
+  .takes button { min-height: 36px; color: var(--soft); }
+  .takes button[aria-pressed=true] { background: var(--line); color: var(--ink); }
+  .doubts { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 8px; font-size: 14px; }
+  .doubts span { flex: 0 0 100%; color: var(--soft); }
+  .doubts button { box-shadow: inset 0 0 0 1px var(--line); min-height: 36px; padding: 5px 14px; white-space: normal; }
+  .comments p { margin: 12px 0 0; padding-left: 14px; border-left: 2px solid var(--line); overflow-wrap: anywhere; }
+  .empty { margin: 30vh 0; text-align: center; color: var(--soft); }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 16px; align-content: start; }
+  #grid button { display: block; padding: 0; border-radius: 12px; text-align: start; white-space: normal; overflow: hidden; background: var(--raised); }
+  .thumb { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; pointer-events: none; }
+  .sound.thumb { display: grid; place-items: center; font-size: 26px; background: var(--raised); }
+  .label { display: block; padding: 10px 14px; line-height: 1.35; }
+  footer { position: fixed; z-index: 3; bottom: 0; left: var(--side); right: 0; padding: 10px 16px; background: var(--ground); border-top: 1px solid var(--line); }
+  #say { display: flex; gap: 6px; align-items: center; max-width: 720px; margin: auto; }
+  #host { width: 40px; height: 40px; flex: none; stroke: none; }
+  #host .eyes, #host .mouth { transform-box: fill-box; transform-origin: center; }
+  #host .mouth { transform: scaleY(.25); }
+  #line button { display: inline; min-height: 0; padding: 0 0 0 12px; font-weight: 600; text-decoration: underline; } #line button:hover { background: none; }
+  #line { position: absolute; bottom: calc(100% + 8px); left: max(16px, 50% - 360px); margin: 0; padding: 8px 14px; border-radius: 16px 16px 16px 4px; background: var(--ink); color: var(--ground); }
+  @media (prefers-reduced-motion: no-preference) { #host .eyes { animation: blink 5s infinite; } #host.speaking .mouth { animation: talk .28s infinite alternate; } }
+  @keyframes blink { 0%, 95%, 100% { transform: none; } 97% { transform: scaleY(.1); } }
+  @keyframes talk { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
+  #text { flex: 1; min-height: 44px; max-height: 120px; padding: 10px 16px; border: 0; border-radius: 22px; background: var(--raised); resize: none; field-sizing: content; }
+  #mic.on { background: var(--live); color: #1a0503; font-weight: 600; }
+  dialog { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--ground); color: inherit; overflow: hidden; }
+  dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+  #large-top, #large-under { display: flex; gap: 8px; align-items: center; justify-content: center; padding: 8px 16px; min-height: 60px; }
+  #large-top h2 { flex: 1; font-size: 17px; }
+  #large-view { position: relative; overflow: hidden; touch-action: none; }
+  #large-view .media { object-fit: contain; touch-action: none; }
+  #large-view img, #large-view video { cursor: grab; }
+  #large-under .clip { flex: 1; max-width: 620px; margin: 0; }
+  @media (max-width: 860px) {
+    body { --side: 0px; } #side { width: min(300px, 86vw); translate: -100%; visibility: hidden; } #side.out { translate: 0; visibility: visible; box-shadow: 0 0 0 100vmax #000a; }
+    header { position: sticky; top: 0; z-index: 3; display: flex; justify-content: space-between; padding: 6px 8px; background: var(--ground); }
+    header button { font-weight: 600; } main { padding: 12px 16px 110px; } article { margin-bottom: 64px; scroll-margin-top: 64px; }
+  }
+</style>
+</head>
+<body>
+<header><button id="menu" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span id="where"></span></button></header>
+<aside id="side">
+  <h1 id="project"></h1>
+  <div class="modes"><button id="together" aria-pressed="false">Overview</button><button id="play" aria-pressed="false">Play</button></div>
+  <nav id="index" aria-label="Everything in this project"></nav>
+</aside>
+<main>
+  <div id="feed"></div>
+  <div id="grid" hidden></div>
+</main>
+<footer>
+  <p id="line" role="status" hidden></p>
+  <form id="say">
+    <svg id="host" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="#ffcf5c"/><g class="eyes" fill="#2b2110"><circle cx="15" cy="18" r="2.8"/><circle cx="29" cy="18" r="2.8"/></g><ellipse class="mouth" cx="22" cy="29" rx="6.5" ry="5" fill="#2b2110"/></svg>
+    <textarea id="text" rows="1" aria-label="Say anything about the thing on screen, or where to go"></textarea>
+    <button type="button" id="mic" hidden>Talk</button>
+    <button id="send">Send</button>
+  </form>
+</footer>
+<dialog id="large" aria-labelledby="large-title">
+  <div id="large-top"><h2 id="large-title"></h2><button id="large-close">Close</button></div>
+  <div id="large-view"></div>
+  <div id="large-under"></div>
+</dialog>
+<script type="module">
+{
+const WORD_MS = 380, LINE_MS = 900, STILL_MS = 4000, REFRESH_MS = 5000, SETTLE_MS = 120, TURN_MS = 6000, ANSWER_MS = 4000, TAP_PX = 6, STEP = 1.35, OTHER = 'Other';
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
+const count = (text) => text.split(/\s+/).filter(Boolean).length;
+const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+const hosted = Boolean(window.claude?.use);
+
+// Where comments and looks go: the script's own server, or the page's database where the page is hosted.
+const post = async (path, value) => { const answer = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(value) }); if (!answer.ok) throw new Error(path); };
+let db;
+const keep = async (kind, value) => {
+  if (!hosted) return post(kind, value);
+  db ??= await claude.use('db');
+  if (!db) throw new Error('no database');
+  const at = new Date().toISOString();
+  return db.doc(`${kind}/${at.replace(/\W/g, '')}-${Math.random().toString(36).slice(2, 7)}`).set({ ...value, at });
+};
+
+// The 3D view: one canvas for the whole page, moved to the model on screen, and a picture of each model elsewhere.
+let studio;
+const opened = new Map();
+async function openStudio() {
+  const [T, { GLTFLoader }] = await Promise.all([import('three'), import('three/addons/loaders/GLTFLoader.js')]);
+  const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  const canvas = renderer.domElement;
+  canvas.className = 'media';
+  const loader = new GLTFLoader(), camera = new T.PerspectiveCamera(35, 1, 0.01, 1000);
+  let live, frame, last = 0;
+  const open = (file) => {
+    if (!opened.has(file)) opened.set(file, loader.loadAsync(`media/${file}`).then(({ scene: model, animations }) => {
+      const scene = new T.Scene();
+      scene.background = new T.Color('#bcd7e0');
+      const box = new T.Box3().setFromObject(model), middle = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3());
+      // A wide floor under a thing says little about its size, so the height counts for most.
+      const reach = Math.max(size.y, Math.min(Math.max(size.x, size.z), size.y * 1.6)) || 1;
+      const sun = new T.DirectionalLight('#ffe6c0', 3);
+      sun.position.copy(middle).add(new T.Vector3(1.2, 2, 1.4).multiplyScalar(reach));
+      sun.target.position.copy(middle);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.normalBias = reach * 0.008;
+      const edge = Math.max(size.x, size.y, size.z) * 0.75;
+      Object.assign(sun.shadow.camera, { left: -edge, right: edge, top: edge, bottom: -edge, near: 0.01, far: reach * 8 });
+      model.traverse((one) => { if (one.isMesh) { one.castShadow = true; one.receiveShadow = true; } });
+      scene.add(model, sun, sun.target, new T.HemisphereLight('#dff1ff', '#5b6b3c', 1.7));
+      const mixer = new T.AnimationMixer(model);
+      const moves = animations.map((clip) => { const move = mixer.clipAction(clip); move.setLoop(T.LoopOnce); move.clampWhenFinished = true; return move; });
+      return { scene, middle, reach, mixer, moves, focus: middle.clone(), yaw: 0.45, pitch: 0.16, zoom: 1, isOpen: false };
+    }));
+    return opened.get(file);
+  };
+  const render = (it, width, height) => {
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    const far = it.reach * 1.9 * it.zoom / Math.min(1, camera.aspect);
+    camera.position.set(Math.sin(it.yaw) * Math.cos(it.pitch), Math.sin(it.pitch), Math.cos(it.yaw) * Math.cos(it.pitch)).multiplyScalar(far).add(it.focus);
+    camera.lookAt(it.focus);
+    renderer.render(it.scene, camera);
+  };
+  const loop = (now) => {
+    frame = requestAnimationFrame(loop);
+    if (!live || !canvas.isConnected) return;
+    const { clientWidth: width, clientHeight: height } = canvas;
+    if (!width || !height) return;
+    const ratio = Math.min(devicePixelRatio, 2);
+    if (canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio)) { renderer.setPixelRatio(ratio); renderer.setSize(width, height, false); }
+    live.mixer.update(Math.min(0.1, (now - last) / 1000));
+    last = now;
+    render(live, width, height);
+  };
+  // Coming closer goes to the point under the pointer, and going away comes back to the middle.
+  const ray = new T.Raycaster();
+  const zoom = (it, by, x = 0, y = 0) => {
+    if (!it) return;
+    const next = Math.max(0.08, Math.min(2.5, it.zoom / by)), part = 1 - next / it.zoom;
+    if (part > 0) { ray.setFromCamera(new T.Vector2(x, y), camera); const [hit] = ray.intersectObject(it.scene, true); if (hit) it.focus.lerp(hit.point, part); } else it.focus.lerp(it.middle, Math.min(1, -part));
+    it.zoom = next;
+  };
+  const spot = (x, y) => { const box = canvas.getBoundingClientRect(); return [(x - box.left) / box.width * 2 - 1, 1 - (y - box.top) / box.height * 2]; };
+  // A drag turns the model, two fingers bring it closer, and a tap runs what it can do. In the feed a finger that moves
+  // up or down still scrolls. The wheel zooms where the pointer was moved onto the model since the page last scrolled,
+  // so a scroll that only passes over it goes on, and so does one that goes away from a model already seen whole.
+  const fingers = new Map();
+  let from, apart;
+  canvas.onpointerdown = (event) => { if (!live) return; fingers.set(event.pointerId, event); apart = undefined; from = { x: event.clientX, y: event.clientY, yaw: live.yaw, pitch: live.pitch, moved: fingers.size > 1 }; canvas.setPointerCapture(event.pointerId); };
+  canvas.onpointermove = (event) => {
+    if (!from || !live) return;
+    fingers.set(event.pointerId, event);
+    if (fingers.size > 1) {
+      const [one, two] = [...fingers.values()], now = Math.hypot(one.clientX - two.clientX, one.clientY - two.clientY);
+      if (apart) zoom(live, now / apart, ...spot((one.clientX + two.clientX) / 2, (one.clientY + two.clientY) / 2));
+      apart = now;
+      return;
+    }
+    const [dx, dy] = [event.clientX - from.x, event.clientY - from.y];
+    if (Math.hypot(dx, dy) > TAP_PX) from.moved = true;
+    if (!from.moved) return;
+    live.yaw = from.yaw - dx * 0.008;
+    live.pitch = Math.max(-1.5, Math.min(1.5, from.pitch + dy * 0.008));
+  };
+  canvas.onpointerup = (event) => { if (from && !from.moved) act(live); fingers.delete(event.pointerId); from = undefined; };
+  canvas.onpointercancel = (event) => { fingers.delete(event.pointerId); from = undefined; };
+  let isAimed = false, spotted = '';
+  canvas.addEventListener('pointermove', ({ screenX, screenY }) => { const now = `${screenX},${screenY}`; if (spotted && now !== spotted) isAimed = true; spotted = now; });
+  addEventListener('scroll', () => { isAimed = false; }, { passive: true });
+  canvas.addEventListener('wheel', (event) => { if (!event.ctrlKey && !canvas.closest('dialog') && (!isAimed || (event.deltaY > 0 && live?.zoom >= 1))) return; event.preventDefault(); zoom(live, Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0015)), ...spot(event.clientX, event.clientY)); }, { passive: false });
+  function act(it) {
+    if (!it) return;
+    it.isOpen = !it.isOpen;
+    it.moves.forEach((move) => { move.paused = false; move.enabled = true; move.timeScale = it.isOpen ? 1 : -1; if (!move.isRunning()) move.play(); });
+  }
+  loop(0);
+  return {
+    canvas, act, zoom,
+    async show(file, view) { const it = await open(file); if (!view.isConnected) return undefined; live = it; if (canvas.parentElement !== view) view.append(canvas); return it; },
+    async picture(file) { const it = await open(file); renderer.setPixelRatio(1); renderer.setSize(960, 540, false); render(it, 960, 540); return canvas.toDataURL('image/jpeg', 0.85); },
+    leave() { live = undefined; canvas.remove(); },
+  };
+}
+const getStudio = () => (studio ??= openStudio());
+const pictures = new Map();
+function picture(file) { if (!pictures.has(file)) pictures.set(file, getStudio().then((it) => it.picture(file))); return pictures.get(file); }
+
+let posts = [], said = [], unsent = [], project = '', list = [], at = 0, reopened;
+const folderOf = (item) => item.tags[0] ?? OTHER;
+const isModel = (file) => file.endsWith('.glb');
+const isImage = (file) => /\.(png|jpe?g|webp)$/.test(file);
+const isSound = (file) => /\.(mp3|wav)$/.test(file);
+const isChoice = (item) => item.media.length > 1;
+const current = () => list[at];
+const page = () => $('feed').querySelectorAll('article')[at];
+// The takes of a thing, the one to judge first, and the one its card shows.
+const takesOf = (item) => [item, ...item.before];
+const shown = new Map(), chosen = new Map();
+const takeOf = (item) => takesOf(item)[shown.get(item.id) ?? 0];
+// What a remark is about: the version that is open large, or else the take on the card in view.
+let large;
+const target = () => {
+  const item = large?.item ?? current();
+  if (!item) return {};
+  const take = takeOf(item), index = large ? large.index : chosen.get(item.id);
+  return { post: take.id, ...(take.media.length > 1 && index !== undefined ? { option: index + 1 } : {}) };
+};
+const isSame = (one, other) => one.post === other.post && one.option === other.option;
+
+function thumb(item) {
+  const [file] = item.media;
+  if (isSound(file)) return el('span', { className: 'thumb sound', textContent: '♪' });
+  if (isModel(file)) { const img = el('img', { className: 'thumb', alt: '' }); picture(file).then((src) => { img.src = src; }, () => {}); return img; }
+  const src = `media/${file}`;
+  return isImage(file) ? el('img', { className: 'thumb', src, alt: '' }) : el('video', { className: 'thumb', src: `${src}#t=1`, muted: true, playsInline: true, preload: 'metadata' });
+}
+// Where a thing stands: to judge, being made again, or done and out of the way.
+const STATES = { good: 'done', pick: 'done', bad: 'again', new: 'again', open: 'open' };
+const lastOn = (id) => said.filter((one) => one.post === id && one.verdict in STATES && (!one.option || one.verdict === 'pick')).at(-1);
+const stateOf = (item) => STATES[lastOn(item.id)?.verdict] ?? 'open';
+const isOff = (id, text) => said.filter((one) => one.post === id && one.text === text && ['off', 'fine'].includes(one.verdict)).at(-1)?.verdict === 'off';
+// What was said about a thing, wherever it stands: the words under it, and each verdict on its button.
+function mark(item) {
+  const node = document.getElementById(`thing-${item.id}`);
+  const last = lastOn(item.id);
+  document.querySelectorAll(`[data-post="${item.id}"]`).forEach((button) => button.setAttribute('aria-pressed', last?.verdict === button.dataset.verdict && (last.option ?? '') === (Number(button.dataset.option) || '')));
+  if (!node) return;
+  const about = takeOf(item).id;
+  node.querySelector('.comments').replaceChildren(...said.filter((one) => one.post === about && one.text && !one.verdict).map(({ text, option }) => el('p', { textContent: `${option ? `${option}: ` : ''}${text}` })));
+  node.querySelectorAll('.doubts button').forEach((button) => button.setAttribute('aria-pressed', isOff(item.id, button.textContent)));
+}
+const THUMB = 'M7 11v9H3v-9h4Zm0 0 4-8c1.7 0 2.7 1.2 2.4 2.8L13 9h6c1.3 0 2.2 1.2 1.9 2.4l-1.8 7A2 2 0 0 1 17.2 20H7';
+const LESS = 'M5 12h14', MORE = 'M5 12h14M12 5v14', RUN = 'M8 5v14l10-7z', REST = 'M8.5 6v12M15.5 6v12', LEFT = 'm15 5-7 7 7 7', RIGHT = 'm9 5 7 7-7 7';
+const LARGER = 'M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5';
+function icon(shape, isTurned) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  path.setAttribute('d', shape);
+  // The thumb is drawn half a point high, so it is set in the middle whichever way it points.
+  if (shape === THUMB) path.setAttribute('transform', `${isTurned ? 'rotate(180 12 12) ' : ''}translate(0 .5)`);
+  svg.append(path);
+  return svg;
+}
+function verdictButton(item, verdict, name, content, option) {
+  const button = el('button', { type: 'button', title: name, onclick: (event) => { event.stopPropagation(); judge(item, verdict, option); } }, content);
+  button.setAttribute('aria-label', name);
+  Object.assign(button.dataset, { verdict, post: item.id, ...(option ? { option } : {}) });
+  return button;
+}
+const as = (className, button) => { button.className = className; return button; };
+const thumbs = (item) => [as('thumb-button', verdictButton(item, 'good', 'Good', icon(THUMB))), as('thumb-button', verdictButton(item, 'bad', 'Not good', icon(THUMB, true)))];
+const pickButton = (item, option) => as('pick', verdictButton(item, 'pick', 'This one', 'This one', option));
+// A clip's own controls: play, and a slider that goes to any moment of it.
+function clipControls(film) {
+  const button = el('button', { type: 'button', onclick: () => { if (film.paused) film.play().catch(() => {}); else film.pause(); } });
+  const slider = el('input', { type: 'range', min: 0, max: 1000, value: 0, oninput: () => { film.pause(); if (film.duration) film.currentTime = slider.value / 1000 * film.duration; } });
+  slider.setAttribute('aria-label', 'Moment of the clip');
+  const face = () => { button.replaceChildren(icon(film.paused ? RUN : REST)); button.setAttribute('aria-label', film.paused ? 'Play the clip' : 'Pause the clip'); };
+  const follow = () => { if (film.duration && !film.paused) slider.value = film.currentTime / film.duration * 1000; if (!film.paused) requestAnimationFrame(follow); };
+  film.onplay = () => { face(); follow(); };
+  film.addEventListener('pause', face);
+  face();
+  return el('div', { className: 'clip' }, button, slider);
+}
+function mediaOf(file, label) {
+  const src = `media/${file}`;
+  let media;
+  if (isModel(file)) { media = el('img', { className: 'media', alt: label }); picture(file).then((made) => { media.src = made; }, () => { media.replaceWith(el('p', { textContent: 'The 3D view could not load.' })); }); }
+  else if (isImage(file)) media = el('img', { className: 'media', src, alt: label });
+  else if (isSound(file)) media = el('audio', { src, controls: true, preload: 'metadata', onplay: () => { document.querySelectorAll('audio').forEach((one) => { if (one !== media) one.pause(); }); } });
+  else media = el('video', { className: 'media', src, muted: true, loop: true, playsInline: true, preload: 'metadata' });
+  media.setAttribute('aria-label', label);
+  return media;
+}
+const tool = (title, content, onclick) => { const button = el('button', { type: 'button', title, onclick: (event) => { event.stopPropagation(); onclick(); } }, content); button.setAttribute('aria-label', title); return button; };
+const closer = (file, by) => () => { getStudio().then(async (it) => it.zoom(await opened.get(file), by)).catch(() => {}); };
+const zoomTools = (file) => [tool('Further away', icon(LESS), closer(file, 1 / STEP)), tool('Closer', icon(MORE), closer(file, STEP))];
+// One version, to look at closely where it stands: turned, brought closer, or opened over the whole screen.
+function stage(item, take, index) {
+  const file = take.media[index], media = mediaOf(file, item.title);
+  const view = el('div', { className: 'view' }, media, el('div', { className: 'tools' }, ...(isModel(file) ? zoomTools(file) : []), tool('Open large', icon(LARGER), () => enlarge(item, index))));
+  if (isModel(file)) { view.dataset.model = file; view.onpointerenter = ({ pointerType }) => { if (pointerType === 'mouse') getStudio().then((it) => it.show(file, view)).catch(() => {}); }; } else { media.onclick = () => enlarge(item, index); media.style.cursor = 'zoom-in'; }
+  return el('figure', { className: 'stage' }, view, ...(media.tagName === 'VIDEO' ? [clipControls(media)] : []));
+}
+// The versions to choose from: a tap opens a picture on the stage, and a sound has its own button to pick it.
+function choices(item, take) {
+  const isNow = take === item, open = chosen.get(item.id) ?? 0, isHeard = isSound(take.media[0]);
+  return el('div', { className: 'versions' }, ...take.media.map((file, index) => {
+    const media = isHeard ? mediaOf(file, `${item.title} ${index + 1}`) : el('div', { className: 'view' }, mediaOf(file, `${item.title} ${index + 1}`));
+    const node = el('figure', { className: `choosable${!isHeard && index === open ? ' open' : ''}` }, media, ...(isNow && isHeard ? [pickButton(item, index + 1)] : []));
+    if (!isHeard) node.onclick = () => { chosen.set(item.id, index); redo(item); };
+    return node;
+  }));
+}
+function card(item) {
+  const take = takeOf(item), isNow = take === item, isHeard = isSound(take.media[0]), isMany = take.media.length > 1;
+  const node = el('article', { id: `thing-${item.id}`, className: isHeard ? 'sounds' : (isMany ? 'choice' : '') });
+  const line = isNow ? item.say.join(' ') : item.said.map((text) => `“${text}”`).join(' ');
+  node.append(el('h2', { textContent: item.title }), el('p', { className: 'line', textContent: line, hidden: !line }));
+  if (!isHeard) node.append(stage(item, take, isMany ? chosen.get(item.id) ?? 0 : 0));
+  if (isHeard || isMany) node.append(choices(item, take));
+  const actions = el('div', { className: 'actions' });
+  if (isNow && stateOf(item) === 'done') actions.append(as('new', verdictButton(item, 'open', 'Bring it back', 'Bring it back')));
+  else if (isNow && isMany) actions.append(...(isHeard ? [] : [as('main', pickButton(item, (chosen.get(item.id) ?? 0) + 1))]), as('new', verdictButton(item, 'new', 'None, make new ones', 'None, make new ones')));
+  else if (isNow) actions.append(...thumbs(item));
+  if (item.before.length) {
+    actions.append(el('div', { className: 'takes' }, ...takesOf(item).map((one, index) => {
+      const back = index > 1 ? ` ${index}` : '', button = el('button', { type: 'button', textContent: index ? `Before${back}` : 'New', onclick: () => showTake(item, index) });
+      button.setAttribute('aria-pressed', one === take);
+      return button;
+    })));
+  }
+  if (actions.childElementCount) node.append(actions);
+  if (isNow && item.doubts.length) node.append(el('div', { className: 'doubts' }, el('span', { textContent: 'Is one of these wrong?' }), ...item.doubts.map((text) => el('button', { type: 'button', textContent: text, onclick: () => say({ post: item.id, verdict: isOff(item.id, text) ? 'fine' : 'off', text }) }))));
+  node.append(el('div', { className: 'comments' }));
+  return node;
+}
+function redo(item) {
+  document.getElementById(`thing-${item.id}`)?.replaceWith(card(item));
+  mark(item);
+  at = list.indexOf(item);
+  face();
+}
+function showTake(item, index) { shown.set(item.id, index); chosen.delete(item.id); redo(item); }
+// The project on the left: a folder per kind, in the order of the feed, and what is done in an archive under them.
+const folded = new Map([['Done', true]]);
+function drawIndex() {
+  const groups = new Map();
+  list.filter((item) => stateOf(item) !== 'done').forEach((item) => groups.set(folderOf(item), [...(groups.get(folderOf(item)) ?? []), item]));
+  const done = posts.filter((item) => stateOf(item) === 'done').reverse();
+  if (done.length) groups.set('Done', done);
+  $('index').replaceChildren(...[...groups].map(([name, items]) => {
+    const node = el('details', { className: name === 'Done' ? 'done' : '', open: !folded.get(name) }, el('summary', {}, name, el('span', { textContent: items.length })), ...items.map((item) => {
+      const button = el('button', { type: 'button', onclick: () => { stop(); visit(item); } }, thumb(item), el('span', { className: 'label', textContent: item.title }), el('span', { className: 'state', textContent: stateOf(item) === 'again' ? 'redoing' : '' }));
+      button.dataset.thing = item.id;
+      return button;
+    }));
+    node.ontoggle = () => folded.set(name, !node.open);
+    return node;
+  }));
+  spy();
+}
+function spy() {
+  const id = String(current()?.id);
+  $('index').querySelectorAll('button').forEach((button) => {
+    const isHere = button.dataset.thing === id;
+    button.setAttribute('aria-current', isHere);
+    if (!isHere) return;
+    const box = button.getBoundingClientRect();
+    if (box.height && (box.top < 0 || box.bottom > innerHeight)) $('side').scrollTop += box.top - innerHeight / 2;
+  });
+}
+function menu(isOut) { $('side').classList.toggle('out', isOut); $('menu').setAttribute('aria-expanded', isOut); }
+$('menu').onclick = (event) => { event.stopPropagation(); menu(!$('side').classList.contains('out')); };
+document.querySelector('main').addEventListener('click', () => menu(false));
+// Goes to a thing, and takes it out of the archive to look at when it is done.
+function visit(item) {
+  if ($('large').open) $('large').close();
+  menu(false); together(false);
+  if (!list.includes(item)) { reopened = item.id; const { verdict, option } = lastOn(item.id) ?? {}; if (verdict === 'pick') chosen.set(item.id, option - 1); draw(); }
+  go(list.indexOf(item));
+}
+// A folder after the other, the one with the newest thing first. What is done stays out until it is asked for.
+function draw(keepId) {
+  const kept = keepId && document.getElementById(`thing-${keepId}`)?.getBoundingClientRect().top;
+  const newest = [...posts].sort((a, b) => b.id - a.id), folders = [...new Set(newest.map(folderOf))];
+  list = folders.flatMap((name) => newest.filter((item) => folderOf(item) === name && (stateOf(item) !== 'done' || item.id === reopened)));
+  $('project').textContent = $('where').textContent = project;
+  document.title = project ? `${project} - Studio` : 'Studio';
+  $('feed').replaceChildren(...list.flatMap((item, index) => [...(index && folderOf(item) === folderOf(list[index - 1]) ? [] : [el('p', { className: 'folder', role: 'heading', ariaLevel: '2', textContent: folderOf(item) })]), card(item)]), ...(list.length ? [] : [el('p', { className: 'empty', textContent: 'Nothing left to judge.' })]));
+  $('grid').replaceChildren(...list.map((item) => el('button', { type: 'button', onclick: () => visit(item) }, thumb(item), el('span', { className: 'label', textContent: item.title }))));
+  list.forEach(mark);
+  at = -1;
+  const again = keepId && document.getElementById(`thing-${keepId}`);
+  if (again && kept !== undefined) scrollBy({ top: again.getBoundingClientRect().top - kept, behavior: 'instant' });
+  drawIndex();
+  settle();
+}
+// Takes a done thing out of the feed, and what follows moves up in its place.
+function clear(item) {
+  const node = document.getElementById(`thing-${item.id}`);
+  reopened = undefined;
+  if (!node || !list.includes(item)) return;
+  list.splice(list.indexOf(item), 1);
+  const heading = node.previousElementSibling;
+  if (heading?.matches('.folder') && !node.nextElementSibling?.matches('article')) heading.remove();
+  node.remove();
+  if (!list.length) { draw(); return; }
+  at = -1;
+  settle();
+}
+// Draws again only where the judging changed what belongs in the feed, such as from another screen.
+function refresh() {
+  const should = posts.filter((item) => stateOf(item) !== 'done' || item.id === reopened);
+  if (should.length !== list.length || should.some((item) => !list.includes(item))) draw(current()?.id); else { list.forEach(mark); drawIndex(); }
+}
+const SMOOTH = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+// The page moves by itself only where it is told to: an order, a tap on the index, or Play.
+function go(to, behavior = 'instant') {
+  const node = $('feed').querySelectorAll('article')[to];
+  node?.scrollIntoView({ block: node.offsetHeight < innerHeight - 180 ? 'center' : 'start', behavior });
+  if (node) arrive(to);
+}
+// The card in view is the one across the middle of the screen.
+function settle() {
+  if (!list.length || !$('grid').hidden) return;
+  const middle = innerHeight * 0.45, nodes = [...$('feed').querySelectorAll('article')];
+  const away = nodes.map((node) => { const { top, bottom } = node.getBoundingClientRect(); return Math.max(top - middle, middle - bottom, 0); });
+  arrive(away.indexOf(Math.min(...away)));
+}
+let settling;
+addEventListener('scroll', () => { clearTimeout(settling); settling = setTimeout(settle, SETTLE_MS); }, { passive: true });
+function arrive(to) {
+  if (to === at) return;
+  at = to;
+  spy();
+  face();
+}
+// Turns to the thing in view: its clip runs, its model comes alive, and what is said from here is about it.
+let faced = {};
+function face() {
+  const now = target(), root = large ? $('large') : page();
+  document.querySelectorAll('video').forEach((film) => { if (root?.contains(film)) film.play().catch(() => {}); else film.pause(); });
+  const view = large ? $('large-view') : root?.querySelector('[data-model]');
+  if (view?.dataset.model) getStudio().then((it) => it.show(view.dataset.model, view)).catch(() => {});
+  else studio?.then((it) => it.leave(), () => {});
+  if (!$('mic').classList.contains('on')) $('text').placeholder = current() && innerWidth > 860 ? `Say anything about “${(large?.item ?? current()).title}”` : 'Say anything';
+  if (isSame(faced, now) || !now.post) return;
+  faced = now;
+  split(now);
+  keep('looks', now).catch(() => {});
+}
+
+// The large view: one version over the whole screen, brought closer by the wheel, two fingers or the buttons.
+function enlarge(item, index) {
+  stop();
+  const take = takeOf(item), file = take.media[index], isMany = take.media.length > 1;
+  large = { item, index };
+  const media = mediaOf(file, item.title), view = $('large-view');
+  view.replaceChildren(media);
+  if (isModel(file)) view.dataset.model = file; else delete view.dataset.model;
+  $('large-title').textContent = isMany ? `${item.title} ${index + 1}` : item.title;
+  const near = isModel(file) ? undefined : makeZoom(view, media);
+  const step = (by) => () => (near ? near(by) : closer(file, by)());
+  $('large-under').replaceChildren(
+    ...(isMany ? [tool('Version before', icon(LEFT), () => enlarge(item, (index + take.media.length - 1) % take.media.length)), tool('Next version', icon(RIGHT), () => enlarge(item, (index + 1) % take.media.length))] : []),
+    ...(media.tagName === 'VIDEO' ? [clipControls(media)] : []), tool('Further away', icon(LESS), step(1 / STEP)), tool('Closer', icon(MORE), step(STEP)), ...(take !== item ? [] : (isMany ? [pickButton(item, index + 1)] : thumbs(item))));
+  mark(item);
+  if (!$('large').open) $('large').showModal();
+  face();
+}
+$('large-close').onclick = () => $('large').close();
+$('large').onclose = () => { large = undefined; studio?.then((it) => it.leave(), () => {}); $('large-view').replaceChildren(); $('large-view').onwheel = null; $('large-under').replaceChildren(); face(); };
+// Zooms a flat picture or clip to the point under the pointer, and a drag moves it.
+function makeZoom(view, media) {
+  let size = 1, x = 0, y = 0, apart;
+  const fingers = new Map();
+  const place = () => { const [w, h] = [view.clientWidth, view.clientHeight].map((side) => side * (size - 1) / 2); x = Math.max(-w, Math.min(w, x)); y = Math.max(-h, Math.min(h, y)); media.style.transform = `translate(${x}px, ${y}px) scale(${size})`; };
+  const near = (by, px = 0, py = 0) => { const next = Math.max(1, Math.min(10, size * by)); x = px - (px - x) * next / size; y = py - (py - y) * next / size; size = next; place(); };
+  const spot = (cx, cy) => { const box = view.getBoundingClientRect(); return [cx - box.left - box.width / 2, cy - box.top - box.height / 2]; };
+  view.onwheel = (event) => { event.preventDefault(); near(Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0015)), ...spot(event.clientX, event.clientY)); };
+  media.draggable = false;
+  media.onpointerdown = (event) => { fingers.set(event.pointerId, event); apart = undefined; media.setPointerCapture(event.pointerId); };
+  media.onpointermove = (event) => {
+    const was = fingers.get(event.pointerId);
+    if (!was) return;
+    fingers.set(event.pointerId, event);
+    if (fingers.size === 1) { x += event.clientX - was.clientX; y += event.clientY - was.clientY; place(); return; }
+    const [one, two] = [...fingers.values()], now = Math.hypot(one.clientX - two.clientX, one.clientY - two.clientY);
+    if (apart) near(now / apart, ...spot((one.clientX + two.clientX) / 2, (one.clientY + two.clientY) / 2));
+    apart = now;
+  };
+  media.onpointerup = media.onpointercancel = (event) => { fingers.delete(event.pointerId); apart = undefined; };
+  return near;
+}
+
+function together(on) { if ($('grid').hidden === !on) return; $('grid').hidden = !on; $('feed').hidden = on; $('together').setAttribute('aria-pressed', on); menu(false); if (on) { stop(); document.querySelectorAll('video, audio').forEach((one) => one.pause()); scrollTo({ top: 0, behavior: 'instant' }); } }
+$('together').onclick = () => { const on = $('grid').hidden; together(on); if (!on) go(at); };
+
+// A verdict is one tap. A good thing is done and goes to the archive, with one tap to take that back.
+function judge(item, verdict, option) {
+  say({ post: item.id, verdict, ...(option ? { option } : {}) });
+  if (large) $('large').close();
+  if (stateOf(item) === 'done') { clear(item); hostSays(`${item.title.replace(/\?$/, '')}: done.`, () => judge(item, 'open')); }
+  else if (verdict === 'open') { reopened = undefined; shown.delete(item.id); draw(list.includes(item) ? item.id : undefined); go(list.indexOf(item)); }
+  else hostSays(verdict === 'new' ? 'I make new ones.' : 'I do it again. Say why, if you like.');
+  drawIndex();
+}
+const comment = (about, text) => { if (text.trim()) say({ ...about, text: text.trim() }); };
+function say(what) {
+  said.push(what);
+  unsent.push(what);
+  const item = list.find(({ id }) => id === what.post);
+  if (item) mark(item);
+  flush();
+}
+// One at a time, so nothing is saved twice when two things are said at once.
+let sending = false;
+async function flush() {
+  if (sending) return;
+  sending = true;
+  try { while (unsent.length) { await keep('comments', unsent[0]); unsent.shift(); } $('send').textContent = 'Send'; } catch { $('send').textContent = `Not saved: ${unsent.length}. Try again`; }
+  sending = false;
+}
+$('say').onsubmit = (event) => { event.preventDefault(); const text = $('text').value; $('text').value = ''; if (text.trim()) heard(target(), text); else flush(); };
+$('text').onkeydown = (event) => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); $('say').requestSubmit(); } };
+
+// The host: a face that says what is on screen and does what it is told. An order is a phrase that is nothing but the
+// order, so "show me the trees" goes there and "the trees are too dark" stays a remark.
+let quieting;
+function hostSays(text, undo) {
+  $('line').replaceChildren(text, ...(undo ? [el('button', { type: 'button', textContent: 'Undo', onclick: undo })] : []));
+  $('line').hidden = false;
+  clearTimeout(quieting);
+  quieting = setTimeout(() => { $('line').hidden = true; }, undo ? ANSWER_MS * 2 : ANSWER_MS);
+}
+const NUMBERS = { one: 1, first: 1, two: 2, second: 2, three: 3, third: 3, four: 4, fourth: 4, five: 5, fifth: 5 };
+const FILLER = /^(?:(?:okay|ok|yeah|yes|and|now|then|so|please|well|hey|great|cool|can you|could you|let's|i want to|just)[, ]+)+/;
+const stem = (word) => word.replace(/(?:es|s)$/, '');
+const goTo = (index) => { if (list[index]) visit(list[index]); };
+function find(what) {
+  const words = what.split(' ').map(stem).filter((word) => word && !['the', 'all', 'my', 'that', 'thing', 'of', 'a', 'again', 'on', 'one'].map(stem).includes(word));
+  if (!words.length) return false;
+  const holds = (text) => { const has = text.toLowerCase().split(/[^a-z0-9]+/).map(stem); return words.every((word) => has.includes(word)); };
+  const near = list.find((item) => item.tags.some(holds)) ?? [...posts].sort((a, b) => count(a.title) - count(b.title)).find((item) => holds(item.title)) ?? posts.find((item) => holds([item.title, item.thing ?? '', ...item.say].join(' ')));
+  if (near) visit(near);
+  return Boolean(near);
+}
+const model = async (change) => { const view = large ? $('large-view') : page()?.querySelector('[data-model]'); if (!view?.dataset.model || !studio) return; const it = await opened.get(view.dataset.model); change(it, await studio); };
+const ORDERS = [
+  [/^(?:go )?(?:to )?(?:the )?next(?: one| thing)?$|^go on$|^skip(?: it| this)?$/, () => goTo(at + 1)],
+  [/^(?:go )?back$|^(?:the )?previous(?: one)?$/, () => goTo(at - 1)],
+  [/^(?:show (?:me )?)?(?:everything|all of them|them all|all)(?: together| side by side| at once)?$|^all together$/, () => { $('large').close(); together(true); }],
+  [/^(?:show (?:me )?)?(?:the )?(?:old|earlier|previous|before)(?: one| take| version)?$/, () => { if (current().before.length) showTake(current(), 1); else hostSays('This is the first take.'); }],
+  [/^(?:show (?:me )?)?(?:the )?new(?: one| take| version)?$/, () => showTake(current(), 0)],
+  [/^undo$|^bring (?:it|that) back$/, () => { const last = said.findLast((one) => STATES[one.verdict] === 'done'), item = posts.find(({ id }) => id === last?.post); if (item) judge(item, 'open'); }],
+  [/^(?:play|present|start|go ahead|show me around)$/, () => { if (!playing) $('play').click(); }],
+  [/^(?:stop|pause|wait|hold on)$/, () => stop()],
+  [/^(?:none|none of (?:them|these)|make (?:me )?(?:three )?new ones)$/, () => { if (isChoice(current())) judge(current(), 'new'); }],
+  [/^(?:from |look )?(?:below|under(?:neath)?|the bottom)$/, () => model((it) => { it.pitch = -0.9; })],
+  [/^(?:from |look )?(?:above|(?:the )?top)$/, () => model((it) => { it.pitch = 1.4; })],
+  [/^(?:from )?(?:the )?(?:back|behind)$|^turn (?:it )?around$/, () => model((it) => { it.yaw += Math.PI; })],
+  [/^(?:come |go )?closer$|^zoom in$/, () => model((it, { zoom }) => zoom(it, 1.6))],
+  [/^(?:go )?further(?: away)?$|^zoom out$/, () => model((it, { zoom }) => zoom(it, 1 / 1.6))],
+  [/^(?:open|close|use)(?: it| the \w+)?$/, () => model((it, { act }) => act(it))],
+];
+function obey(text) {
+  const said = text.toLowerCase().replace(/[.!?]+$/, '').replace(/[’]/g, "'").replace(/,/g, '').trim();
+  const asked = `${said} `.replace(FILLER, '').trim() || said;
+  if (!list.length) return false;
+  const picks = asked.match(/^(?:i (?:want|like|pick|take) |pick |take )?(?:the )?(?:number |version )?(one|two|three|four|five|first|second|third|fourth|fifth|[1-9])(?: one)?$/);
+  if (picks && isChoice(current())) { const option = NUMBERS[picks[1]] ?? Number(picks[1]); if (option <= current().media.length) { judge(current(), 'pick', option); return true; } }
+  if (!isChoice(current()) && /^(?:(?:it |this |that )?(?:looks |is )?(?:good|great|fine|perfect)|i like (?:it|this|that))$/.test(asked)) { judge(current(), 'good'); return true; }
+  const order = ORDERS.find(([shape]) => shape.test(asked));
+  if (order) { order[1](); return true; }
+  const seeking = asked.match(/^(?:show(?: me)?|open|go to|let me see|bring up|take me to) (.+)$/);
+  return seeking ? find(seeking[1]) : false;
+}
+function heard(about, text) {
+  if (!text.trim() || obey(text)) return;
+  comment(about, text);
+  hostSays('Got it.');
+}
+
+// Talking: a phrase belongs to the thing on screen as it was said. Moving on in the middle of one marks the word it
+// was at, so the words before the mark stay with the thing before.
+let marks = [], partial = '';
+function split(about) { if (marks.length) { const from = count(partial); marks = marks.filter((one) => one.from < from); marks.push({ about, from }); } }
+function hearPart(text) { partial = text; if (!marks.length && text.trim()) marks = [{ about: target(), from: 0 }]; $('text').placeholder = text || 'Listening'; }
+function hearWhole(text) {
+  const words = text.split(/\s+/).filter(Boolean);
+  const parts = marks.length ? marks : [{ about: target(), from: 0 }];
+  marks = []; partial = '';
+  parts.forEach(({ about, from }, index) => heard(about, words.slice(from, parts[index + 1]?.from).join(' '))); $('text').placeholder = 'Listening';
+}
+function talking(on) { $('mic').classList.toggle('on', on); $('mic').textContent = on ? 'Listening' : 'Talk'; $('mic').setAttribute('aria-pressed', on); if (!on) { if (partial) hearWhole(partial); face(); } }
+async function findMic() {
+  if (hosted) {
+    const dictation = await claude.use('dictation');
+    if (!dictation) return;
+    let on = false;
+    dictation.onPartial(({ text }) => hearPart(text));
+    dictation.onFinal(({ text }) => hearWhole(text));
+    dictation.onState(({ state }) => { on = state === 'listening'; talking(on); });
+    $('mic').onclick = () => { hush(); if (on) dictation.stop().catch(() => {}); else dictation.start().catch(({ code }) => { if (code === 'not_granted') $('mic').hidden = true; }); };
+  } else {
+    const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
+    if (!Recognition) return;
+    let on = false;
+    const ear = Object.assign(new Recognition(), { continuous: true, interimResults: true, lang: 'en-US' });
+    ear.onresult = ({ resultIndex, results }) => { for (const result of [...results].slice(resultIndex)) { if (result.isFinal) hearWhole(result[0].transcript); else hearPart(result[0].transcript); } };
+    ear.onerror = ({ error }) => { if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(error)) { on = false; $('mic').hidden = true; } };
+    // The browser stops listening after a silence, and is started again while the button is on.
+    ear.onend = () => { if (on) ear.start(); else talking(false); };
+    $('mic').onclick = () => { hush(); on = !on; if (on) { ear.start(); talking(true); } else ear.stop(); };
+  }
+  $('mic').hidden = false;
+}
+
+// Play: each thing in turn with its versions, its lines told, going on by itself. Scrolling by hand ends it, and
+// it never leaves a thing while somebody is talking or typing about it.
+let playing = false, turn = 0, tts;
+if (hosted) claude.use('tts').then((found) => { tts = found; });
+function hush() { $('host').classList.remove('speaking'); tts?.stop?.(); window.speechSynthesis?.cancel(); }
+async function speak(text) { $('host').classList.add('speaking'); await sound(text); $('host').classList.remove('speaking'); }
+async function sound(text) {
+  const reading = LINE_MS + count(text) * WORD_MS;
+  if ($('mic').classList.contains('on')) return wait(reading);
+  if (hosted) { if (tts) { try { await tts.speak(text, { language: 'en' }); return undefined; } catch { /* the words stand on the screen */ } } return wait(reading); }
+  if (!window.speechSynthesis?.getVoices().length) return wait(reading);
+  return Promise.race([new Promise((resolve) => { speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(text), { lang: 'en-US', onend: resolve, onerror: resolve })); }), wait(reading * 3)]);
+}
+const busy = () => marks.length > 0 || $('text').value.trim() !== '';
+const through = (one) => new Promise((resolve) => { one.loop = false; one.currentTime = 0; one.onended = one.onerror = one.onpause = resolve; one.play().catch(resolve); });
+// Once around a model, using it on the way.
+async function turnAround(file, isMine) {
+  const it = await opened.get(file)?.catch(() => undefined);
+  if (!it) return;
+  const { act } = await studio, from = it.yaw, start = performance.now();
+  if (it.moves.length) act(it);
+  while (isMine()) {
+    const part = (performance.now() - start) / TURN_MS;
+    if (part >= 1) break;
+    it.yaw = from + part * Math.PI * 2;
+    await new Promise(requestAnimationFrame);
+  }
+  it.yaw = from;
+  if (it.moves.length) act(it);
+}
+async function tell() {
+  turn += 1; hush();
+  const mine = turn, item = current(), isMine = () => mine === turn;
+  if (shown.get(item.id) || chosen.has(item.id)) showTake(item, 0);
+  const node = page(), line = node.querySelector('.line'), figures = [...node.querySelectorAll('figure')], isHeard = isSound(item.media[0]);
+  const showing = async (index) => {
+    const file = item.media[index], media = figures[index].querySelector('video, audio');
+    if (media) await through(media);
+    else if (isModel(file) && !isChoice(item)) { await wait(LINE_MS); await turnAround(file, isMine); }
+    else await wait(STILL_MS / (isChoice(item) ? 2 : 1));
+  };
+  const telling = (async () => { for (const text of item.say) { line.textContent = text; await speak(text); if (!isMine()) break; } })();
+  if (isHeard) await telling;
+  for (let index = 0; isMine() && index < (isHeard ? item.media.length : 1); index += 1) await showing(index);
+  await telling;
+  while (isMine() && busy()) await wait(500);
+  line.textContent = item.say.join(' ');
+  node.querySelectorAll('video').forEach((film) => { film.loop = true; });
+  if (!isMine()) return;
+  if (at === list.length - 1) stop(); else { go(at + 1, SMOOTH); tell(); }
+}
+function stop() { if (!playing) return; playing = false; turn += 1; hush(); $('play').textContent = 'Play'; $('play').setAttribute('aria-pressed', false); document.querySelectorAll('video, audio').forEach((one) => { one.loop = one.tagName === 'VIDEO'; if (one.tagName === 'AUDIO') one.pause(); }); }
+$('play').onclick = () => { if (playing) { stop(); return; } if (!list.length) return; together(false); playing = true; $('play').textContent = 'Stop'; $('play').setAttribute('aria-pressed', true); go(at === list.length - 1 ? 0 : at); tell(); };
+for (const by of ['wheel', 'touchmove']) addEventListener(by, stop, { passive: true });
+
+let drawn = '';
+async function load() {
+  const text = await fetch('feed.json', { cache: 'no-store' }).then((answer) => (answer.ok ? answer.text() : drawn)).catch(() => drawn);
+  if (!text || text === drawn) return;
+  drawn = text;
+  const feed = JSON.parse(text);
+  const before = posts.map(({ id }) => id).join();
+  posts = feed.posts;
+  project = feed.project;
+  if (!hosted && !unsent.length) said = feed.comments;
+  if (posts.map(({ id }) => id).join() !== before) draw(current()?.id); else refresh();
+}
+await load();
+if (!drawn) draw();
+if (hosted) {
+  claude.use('db').then((found) => { db = found; found?.collection('comments').onSnapshot((snap) => {
+    said = [...snap.docs.map((one) => one.data()).sort((a, b) => a.at.localeCompare(b.at)), ...unsent];
+    refresh();
+  }); });
+} else setInterval(() => { if (!playing && !busy() && !large) load(); }, REFRESH_MS);
+findMic();
+}
+</script>
+</body>
+</html>
