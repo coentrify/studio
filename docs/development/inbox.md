@@ -4,7 +4,7 @@ What could make Studio better, from a day played out with three projects and 33 
 
 ## The Main Screen
 
-- Which of the four concepts in [The Main Screen](../ideas/main-screen.md) shows the mission best.
+- Which of the two streams in [The Main Screen](../ideas/main-screen.md#round-two) it becomes, 5 or 6.
 
 ## The Judging Loop
 
