@@ -49,8 +49,16 @@ before(async () => {
   director = key('add', 'director', '--role', 'director');
   agent = key('add', 'agent-1', '--role', 'agent');
 });
-after(() => {
+after(async () => {
+  const ended = new Promise((resolve) => { emulator.once('close', resolve); });
   process.kill(-emulator.pid, 'SIGTERM');
+  await ended;
+  // A child that outlives its parent is still of the group, and the group is gone where none did.
+  try {
+    process.kill(-emulator.pid, 'SIGKILL');
+  } catch (error) {
+    assert.equal(error.code, 'ESRCH');
+  }
   projects.forEach((project) => project.remove());
   rmSync(state, { recursive: true, force: true });
 });
