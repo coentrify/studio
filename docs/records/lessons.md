@@ -40,3 +40,14 @@
 - Ten higher: the vibe confirmed and concepts shown before the feed was built
 - Change: docs/workspace/design.md, the vibe stands there and every new screen is held against it before it is drawn
 - Judged: open
+
+## Concept Rounds
+
+- Written: 2026-12-22 22:55, by studio-session
+- Score: 85
+- Happened: the second round took one message from the director, who picked and named what was missing, a stream and links to the tools of a project. The rating had put another concept first, 80 to 72
+- Cause: no concept of the first round showed the links of a project, and the rating had no taste of the director's to go by
+- Question: what else does the director open in a day beside this screen?
+- Ten higher: the wikis and tools the director opens drawn into the first round
+- Change: docs/design/taste.md, links at the side and quick feedback stand there for the next round
+- Judged: open
