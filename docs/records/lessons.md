@@ -62,3 +62,14 @@
 - Ten higher: a capture on desktop and phone after each of the three columns
 - Change: docs/workspace/testing.md, a page change is looked at on desktop and phone part by part
 - Judged: open
+
+## Stream Review
+
+- Written: 2026-12-23 00:16, by studio-session
+- Score: 78
+- Happened: a fresh agent found 8 faults in the stream after 47 passing tests, 5 of them while an agent posted as the page was read, and all were fixed in one round
+- Cause: every case drove a page nobody else posted to
+- Question: what happens to the thing on the screen when an agent posts right now?
+- Ten higher: one case with an agent posting during reading, written before the stream was built
+- Change: docs/workspace/testing.md, a page change has a case in which an agent posts while the page is read
+- Judged: open
