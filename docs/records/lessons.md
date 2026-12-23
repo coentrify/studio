@@ -51,3 +51,14 @@
 - Ten higher: the wikis and tools the director opens drawn into the first round
 - Change: docs/design/taste.md, links at the side and quick feedback stand there for the next round
 - Judged: open
+
+## Stream
+
+- Written: 2026-12-23 00:07, by studio-session
+- Score: 80
+- Happened: the stream was built from the picked drawing in one go, and a look at the first capture found four faults no test held: a message hidden behind the right side, missing color dots, dim titles and a wrapped row on the phone
+- Cause: the captures were taken only after the whole page was changed
+- Question: does each part of the page show at both sizes before the next part is built?
+- Ten higher: a capture on desktop and phone after each of the three columns
+- Change: docs/workspace/testing.md, a page change is looked at on desktop and phone part by part
+- Judged: open

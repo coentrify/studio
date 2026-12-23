@@ -30,3 +30,4 @@ The page tests and the mailbox tests take about 30 seconds each in a cloud conta
 - Port 4747 stays free for the director.
 - An agent serves the page on port 47519: `npm run example -- --port 47519`.
 - The mailbox runs in the emulator on port 47520.
+- A change to the page is looked at on a desktop and a phone after each part of it, before the next part is built.

@@ -88,7 +88,7 @@ export function parseNote({ kind, title, thing, say = [], tags = [], waits = fal
     return { error: 'a link goes to a web address, http or https' };
   }
   const note = { kind, title: (title ?? thing).trim(), say: trimmed(say), tags: trimmed(tags), doubts: [] };
-  return { note: { ...note, thing: kind === LINK ? linkOf(note.title) : thing, ...(kind === LINK ? { to } : {}), ...(kind === NEWS && waits === true ? { waits: true } : {}) } };
+  return { note: { ...note, thing: kind === LINK ? linkOf(note.title) : kind === NEWS ? undefined : thing, ...(kind === LINK ? { to } : {}), ...(kind === NEWS && waits === true ? { waits: true } : {}) } };
 }
 export const linkOf = (title) => `link ${title.trim()}`;
 const isWebAddress = (text) => typeof text === 'string' && URL.canParse(text) && ['http:', 'https:'].includes(new URL(text).protocol);

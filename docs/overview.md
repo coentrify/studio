@@ -12,6 +12,7 @@ The middle of the page is a stream to scroll through and work off, with every pr
 - A thing to judge stays until it has a verdict. Liked, it is done. Sent back, it leaves until its new take is there.
 - What was answered leaves only once it is off the screen or liked, so nothing moves under the eye.
 - A second tab holds what needs an answer alone, with how much that is.
+- While agents post, the thing on the screen stays where it is, and its new take comes in its place.
 - An empty stream says that all is clear, and how much is being made.
 - A line on top asks a project for something new.
 
@@ -50,7 +51,7 @@ The middle of the page is a stream to scroll through and work off, with every pr
 
 - Like is one tap. The thing is done and leaves the stream, with an undo that covers no other button. Among what is done it is still there to look at and to bring back.
 - Needs Work sends the thing back, and the reason can be said while it is still on the screen.
-- A question in words alone is answered in words.
+- A question in words alone has a field of its own for the answer.
 - Versions of one picture or model stand in a row under a large one. A tap shows a version large, and This One picks it. Sounds stand below each other, each with its own button.
 - None, Make New Ones turns down all of them.
 - The maker's own doubts stand under a thing as short lines, the likeliest flaw first. A tap on one says it is wrong, and a second tap takes that back.
@@ -60,6 +61,7 @@ The middle of the page is a stream to scroll through and work off, with every pr
 - A face at the bottom answers in a few words that go away by themselves. Only Play lets it speak aloud, so it never talks over the director.
 - An order is done at once, typed or spoken: "show me the trees", "next", "the old one", "number two", "closer", "open the door", "undo", "show me everything", "show me the website", "all projects".
 - A project answers to its name, or to the last words of it. What stands on the page is looked through first, and then the other projects.
+- With nothing on the screen to talk about, a phrase is something new to ask for.
 - A phrase that is more than an order, such as "the trees are too dark", is kept as a remark. The orders are matched in code, so none waits for a model.
 
 ## Talking
@@ -121,6 +123,10 @@ The middle of the page is a stream to scroll through and work off, with every pr
 - In a browser, a thing sent back leaves until its new take, and the page says whether an agent heard it.
 - In a browser, the answer to one thing never covers the buttons of the next, on a desktop and a phone.
 - In a browser, something new is asked of one project and stands beside the stream until it is heard.
+- In a browser, a question is answered in its own field, and nothing else gets the answer.
+- In a browser, the thing being read, its focus and a clip that plays are left alone while agents post.
+- In a browser, undo steps back through what was liked, and never through news.
+- News is seen only once its title was on the screen.
 - A link that goes anywhere but the web refuses.
 - In a browser, an order names a project, all of them, or a thing of another project.
 - On a phone, the stream stays within the screen, and both sides open with a tap.

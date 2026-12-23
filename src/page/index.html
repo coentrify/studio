@@ -59,6 +59,7 @@
   .by b { display: flex; align-items: center; gap: 8px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; } .by strong { margin-left: auto; color: var(--needs); font-weight: 600; }
   article.news { padding: 14px 24px 16px; } article.news h2 { font-size: 18px; } article.news .actions { margin-top: 6px; }
   article.news .actions > button { min-height: 36px; margin-left: -14px; background: none; color: var(--soft); } article.news .actions > button:hover { background: var(--raised); }
+  h2, #state b, article > .line, h1 { overflow-wrap: anywhere; }
   h2 { margin: 0; font-size: 21px; line-height: 1.3; }
   article > .line { margin: 4px 0 0; color: var(--soft); max-width: 62ch; }
   .versions { margin-top: 16px; display: grid; gap: 12px; }
@@ -94,6 +95,9 @@
   .takes { margin-left: auto; display: flex; padding: 2px; border-radius: 20px; background: var(--raised); font-size: 14px; }
   .takes button { min-height: 36px; color: var(--soft); }
   .takes button[aria-pressed=true] { background: var(--line); color: var(--ink); }
+  .answer { display: flex; gap: 8px; margin-top: 12px; }
+  .answer input { flex: 1; min-height: 44px; padding: 8px 16px; border: 0; border-radius: 22px; background: var(--raised); color: inherit; font: inherit; }
+  .answer button { background: var(--raised); font-weight: 600; }
   .doubts { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 8px; font-size: 14px; }
   .doubts span { flex: 0 0 100%; color: var(--soft); }
   .doubts button { box-shadow: inset 0 0 0 1px var(--line); min-height: 36px; padding: 5px 14px; white-space: normal; }
@@ -115,6 +119,7 @@
   @keyframes blink { 0%, 95%, 100% { transform: none; } 97% { transform: scaleY(.1); } }
   @keyframes talk { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
   #text { flex: 1; min-height: 44px; max-height: 120px; padding: 10px 16px; border: 0; border-radius: 22px; background: var(--raised); resize: none; field-sizing: content; }
+  #text::placeholder { white-space: nowrap; }
   #mic.on { background: var(--live); color: #1a0503; font-weight: 600; }
   dialog { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--ground); color: inherit; overflow: hidden; }
   dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
@@ -173,7 +178,7 @@
 </dialog>
 <script type="module">
 {
-const WORD_MS = 380, LINE_MS = 900, STILL_MS = 4000, REFRESH_MS = 5000, SETTLE_MS = 120, TURN_MS = 6000, ANSWER_MS = 4000, TAP_PX = 6, STEP = 1.35, MINUTE_MS = 60_000, DAY_MS = 24 * 60 * MINUTE_MS;
+const WORD_MS = 380, LINE_MS = 900, STILL_MS = 4000, REFRESH_MS = 5000, SETTLE_MS = 120, TURN_MS = 6000, ANSWER_MS = 4000, TAP_PX = 6, STEP = 1.35, MINUTE_MS = 60_000, LINGER_MS = 20_000, DAY_MS = 24 * 60 * MINUTE_MS;
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
 const count = (text) => text.split(/\s+/).filter(Boolean).length;
@@ -298,6 +303,7 @@ const getStudio = () => (studio ??= openStudio());
 const pictures = new Map();
 function picture(file) { if (!pictures.has(file)) pictures.set(file, getStudio().then((it) => it.picture(file))); return pictures.get(file); }
 
+let saidCount = 0;
 let posts = [], said = [], unsent = [], projects = [], list = [], at = 0, reopened;
 // The project shown alone, or none for all of them. The address keeps it, so a reload stays where it was.
 const ONLY = '#project=', TONES = 8;
@@ -344,8 +350,11 @@ function thumb(item) {
 const STATES = { like: 'done', seen: 'done', good: 'done', pick: 'done', bad: 'again', new: 'again', open: 'open' };
 const lastOn = (id) => said.filter((one) => one.post === id && one.verdict in STATES && (!one.option || one.verdict === 'pick')).at(-1);
 // A question in words alone has its answer once the director said something.
-const isAnswered = (item) => item.waits && !item.media.length && said.some((one) => one.post === item.id && one.text && !one.verdict);
-const stateOf = (item) => STATES[lastOn(item.id)?.verdict] ?? (isAnswered(item) ? 'done' : 'open');
+const isQuestion = (item) => Boolean(item.waits) && !item.media.length;
+const stateOf = (item) => {
+  const last = said.findLast((one) => one.post === item.id && ((one.verdict in STATES && (!one.option || one.verdict === 'pick')) || (isQuestion(item) && one.text && !one.verdict)));
+  return last === undefined ? 'open' : last.verdict ? STATES[last.verdict] : 'done';
+};
 const isNeeded = (item) => !isNews(item) && item.kind !== 'next' && stateOf(item) === 'open';
 // Whether an agent read what was last said about a thing: the comments of its project, counted up to there.
 const isHeard = (project, one) => { const read = projects.find(({ key }) => key === project)?.read; return read === undefined || said.filter(({ post: id }) => id.startsWith(`${project}/`)).indexOf(one) < read; };
@@ -434,7 +443,7 @@ function card(item) {
   const take = takeOf(item), isNow = take === item, hasMedia = take.media.length > 0, isHeard = hasMedia && isSound(take.media[0]), isMany = take.media.length > 1;
   const node = el('article', { id: `thing-${item.id}`, className: `${isNews(item) ? 'news ' : ''}${isHeard ? 'sounds' : (isMany ? 'choice' : '')}` });
   const line = isNow ? item.say.join(' ') : item.said.map((text) => `“${text}”`).join(' ');
-  node.append(el('p', { className: 'by' }, ...(isAll() ? [ofProject(item.project, 'dot', 'b')] : []), el('span', { textContent: ago(item.at) }), ...(item.waits && stateOf(item) === 'open' ? [el('strong', { textContent: 'Work waits' })] : [])), el('h2', { textContent: item.kind === 'making' ? `Working on: ${item.title}` : item.title }), el('p', { className: 'line', textContent: line, hidden: !line }));
+  node.append(el('p', { className: 'by' }, ...(isAll() ? [ofProject(item.project, 'dot', 'b')] : []), el('span', { className: 'when', textContent: ago(item.at) }), ...(item.waits && stateOf(item) === 'open' ? [el('strong', { textContent: 'Work waits' })] : [])), el('h2', { textContent: item.kind === 'making' ? `Working on: ${item.title}` : item.title }), el('p', { className: 'line', textContent: line, hidden: !line }));
   if (hasMedia && !isHeard) node.append(stage(item, take, isMany ? chosen.get(item.id) ?? 0 : 0));
   if (isHeard || isMany) node.append(choices(item, take));
   const actions = el('div', { className: 'actions' });
@@ -448,13 +457,20 @@ function card(item) {
       return button;
     })));
   }
+  if (isQuestion(item) && stateOf(item) === 'open') {
+    const field = el('input', { maxLength: 4000, autocomplete: 'off', placeholder: 'Your answer' });
+    field.setAttribute('aria-label', `Your answer to: ${item.title}`);
+    node.append(el('form', { className: 'answer', onsubmit: (event) => { event.preventDefault(); if (!field.value.trim()) return; say({ post: item.id, text: field.value.trim() }); redo(item); hostSays('Answered.', () => judge(item, 'open')); } }, field, el('button', { textContent: 'Answer' })));
+  }
   if (actions.childElementCount) node.append(actions);
   if (isNow && item.doubts.length) node.append(el('div', { className: 'doubts' }, el('span', { textContent: 'Is one of these wrong?' }), ...item.doubts.map((text) => el('button', { type: 'button', textContent: text, onclick: () => say({ post: item.id, verdict: isOff(item.id, text) ? 'fine' : 'off', text }) }))));
   node.append(el('div', { className: 'comments' }));
   return node;
 }
 function redo(item) {
-  document.getElementById(`thing-${item.id}`)?.replaceWith(card(item));
+  const made = card(item);
+  document.getElementById(`thing-${item.id}`)?.replaceWith(made);
+  cards.set(item, { node: made, look: lookOf(item) });
   mark(item);
   at = -1;
   arrive(list.indexOf(item));
@@ -466,7 +482,8 @@ const small = new Map();
 function smallOf(item) { if (!small.has(item.id)) small.set(item.id, thumb(item)); return small.get(item.id); }
 function rowOf(item, line) {
   const where = isAll() ? `${projects.find(({ key }) => key === item.project).name}, ` : '';
-  return el('button', { type: 'button', className: 'row', onclick: () => { stop(); visit(item); } }, smallOf(item), el('span', {}, el('b', { textContent: item.title }), `${where}${line}`));
+  const props = item.kind === 'next' ? {} : { type: 'button', onclick: () => { stop(); visit(item); } };
+  return el(item.kind === 'next' ? 'div' : 'button', { className: 'row', ...props }, smallOf(item), el('span', {}, el('b', { textContent: item.title }), `${where}${line}`));
 }
 const DONE_SHOWN = 4;
 function drawState() {
@@ -478,10 +495,11 @@ function drawState() {
   const sections = [
     ['Being made', [...all.filter(({ kind }) => kind === 'making').sort(byTime).map((item) => rowOf(item, ago(item.at) === 'now' ? 'just started' : `${ago(item.at).replace(' ago', '')} in`)), ...sentBack.map((item) => rowOf(item, isHeard(item.project, lastOn(item.id)) ? 'sent back' : 'sent back, not heard yet'))]],
     ['Comes next', [...wishes, ...all.filter(({ kind }) => kind === 'next').map((item) => rowOf(item, item.say[0] ?? 'planned'))]],
-    [`Done${done.filter(isToday).length ? `, ${done.filter(isToday).length} in the last day` : ''}`, [...done.slice(0, DONE_SHOWN).map((item) => rowOf(item, ago(lastOn(item.id)?.at ?? item.at))), ...(done.length > DONE_SHOWN ? [el('button', { type: 'button', className: 'more', textContent: `All ${done.length}`, onclick: () => { drawGrid(done); together(true); } })] : [])]],
+    [`Done${done.filter(isToday).length ? `, ${done.filter(isToday).length} in the last day` : ''}`, [...done.slice(0, DONE_SHOWN).map((item) => rowOf(item, ago(lastOn(item.id)?.at ?? item.at))), ...(done.length > DONE_SHOWN ? [el('button', { type: 'button', className: 'more', textContent: `All ${done.length}`, onclick: () => { drawGrid(done); isDoneGrid = true; together(true); } })] : [])]],
   ].filter(([, rows]) => rows.length);
   $('state').replaceChildren(...(sections.length ? sections.map(([name, rows]) => el('section', {}, el('h2', { textContent: name }), ...rows)) : [el('p', { className: 'empty', textContent: 'No agent told what it is doing yet.' })]));
 }
+let isDoneGrid = false;
 function drawGrid(items) { $('grid').replaceChildren(...items.map((item) => el('button', { type: 'button', onclick: () => visit(item) }, thumb(item), el('span', { className: 'label', textContent: item.title })))); }
 function menu(which) {
   for (const [side, button] of [['side', 'menu'], ['state', 'menu-state']]) { const isOut = side === which; $(side).classList.toggle('out', isOut); $(button).setAttribute('aria-expanded', isOut); }
@@ -512,7 +530,7 @@ function drawProjects() {
   const needed = countOf(only);
   $('tab-needs').textContent = needed ? `Needs you, ${needed}` : 'Needs you';
   document.title = `${needed ? `(${needed}) ` : ''}${alone ? `${alone.name} - ` : ''}Studio`;
-  if ([...$('wish-for').options].map(({ value }) => value).join() !== projects.map(({ key }) => key).join()) $('wish-for').replaceChildren(...projects.map(({ key, name }) => el('option', { value: key, textContent: name })));
+  if ([...$('wish-for').options].map(({ value }) => value).join() !== projects.map(({ key }) => key).join()) { const picked = $('wish-for').value; $('wish-for').replaceChildren(...projects.map(({ key, name }) => el('option', { value: key, textContent: name, selected: key === picked }))); }
   if (only) $('wish-for').value = only;
   $('wish-for').hidden = !isAll();
   $('ask').hidden = !projects.length;
@@ -529,10 +547,9 @@ $('ask').onsubmit = (event) => {
   const text = $('wish').value.trim(), key = only ?? $('wish-for').value;
   if (!text || !key) return;
   $('wish').value = ''; $('wish-send').hidden = true;
-  say({ post: `${key}/0`, text });
-  drawState();
-  hostSays(`Asked. ${projects.find((one) => one.key === key).name} hears it next.`);
+  askNew(key, text);
 };
+function askNew(key, text) { say({ post: `${key}/0`, text }); drawState(); hostSays(`Asked. ${projects.find((one) => one.key === key).name} hears it next.`); }
 // Shows one project alone or all of them, on the thing that was in view where it is still there.
 function showProject(key) {
   stop(); together(false); menu();
@@ -561,19 +578,41 @@ const belongs = (item) => (item.id === reopened) || lingering.has(item.id) || (s
 const isOnScreen = (id) => { const box = document.getElementById(`thing-${id}`)?.getBoundingClientRect(); return Boolean(box) && box.bottom > 0 && box.top < innerHeight; };
 // Work that waits stands on top, the one that waits longest first, and then the newest.
 const inOrder = (one, other) => Number(Boolean(other.waits)) - Number(Boolean(one.waits)) || (one.waits ? one.at.localeCompare(other.at) : other.at.localeCompare(one.at)) || other.id.localeCompare(one.id, 'en', { numeric: true });
-function draw(keepId) {
-  const kept = keepId && document.getElementById(`thing-${keepId}`)?.getBoundingClientRect().top;
-  [...lingering].filter((id) => !isOnScreen(id)).forEach((id) => lingering.delete(id));
+// A card stays the same piece of the page until its post or its state changes, so a clip that plays and a button in focus
+// are left alone while agents post.
+const cards = new WeakMap();
+const lookOf = (item) => `${isAll()} ${stateOf(item) === 'done'}`;
+function cardOf(item) {
+  if (cards.get(item)?.look !== lookOf(item)) cards.set(item, { node: card(item), look: lookOf(item) });
+  return cards.get(item).node;
+}
+function place(nodes) {
+  const feed = $('feed'), wanted = new Set(nodes);
+  [...feed.children].filter((node) => !wanted.has(node)).forEach((node) => node.remove());
+  nodes.forEach((node, index) => { if (feed.children[index] !== node) feed.insertBefore(node, feed.children[index] ?? null); });
+}
+const topOf = (item) => document.getElementById(`thing-${item.id}`)?.getBoundingClientRect().top;
+// Draws the stream, and holds the thing in view where it was, its new take in its place, or else the next one that stayed.
+function draw(keep) {
+  const from = keep ? list.indexOf(keep) : -1, held = from < 0 ? [] : list.slice(from).map((item) => ({ item, top: topOf(item) }));
+  tidy();
   drawProjects();
   list = inView().filter(belongs).sort(inOrder);
-  $('feed').replaceChildren(...list.map(card), ending());
-  drawGrid(list);
+  place([...list.map(cardOf), ending()]);
+  if (!isDoneGrid) drawGrid(list);
   list.forEach(mark);
-  at = -1;
-  const again = keepId && document.getElementById(`thing-${keepId}`);
-  if (again && kept !== undefined) scrollBy({ top: again.getBoundingClientRect().top - kept, behavior: 'instant' });
+  const stays = held.map(({ item, top }) => ({ now: list.find(({ id }) => id === item.id) ?? list.find((one) => item.thing !== undefined && one.thing === item.thing && one.project === item.project), top })).find(({ now }) => now);
+  if (stays?.top !== undefined && $('grid').hidden) scrollBy({ top: topOf(stays.now) - stays.top, behavior: 'instant' });
+  at = $('grid').hidden ? -1 : Math.max(0, list.indexOf(stays?.now));
   drawState();
   settle();
+}
+// Lets go of what was answered and is off the screen, or stands last, where nothing moves when it goes.
+function tidy() {
+  for (const id of [...lingering]) {
+    const isLast = list.at(-1)?.id === id && Date.now() - Date.parse(said.findLast((one) => one.post === id)?.at) > LINGER_MS && !busy();
+    if (isLast || !isOnScreen(id)) lingering.delete(id);
+  }
 }
 // The end of the stream: how it stands, and one button for the news that is left.
 function ending() {
@@ -597,9 +636,9 @@ function clear(item) {
 }
 // Draws again only where the judging changed what belongs in the feed, such as from another screen.
 function refresh() {
-  [...lingering].filter((id) => !isOnScreen(id)).forEach((id) => lingering.delete(id));
+  tidy();
   const should = inView().filter(belongs);
-  if (should.length !== list.length || should.some((item) => !list.includes(item))) draw(current()?.id); else { list.forEach(mark); drawProjects(); drawState(); }
+  if (should.length !== list.length || should.some((item) => !list.includes(item))) draw(current()); else { list.forEach(mark); drawProjects(); drawState(); }
 }
 const SMOOTH = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
 // The page moves by itself only where it is told to: an order, a tap on the index, or Play.
@@ -616,13 +655,13 @@ function settle() {
   passNews(nodes);
   arrive(away.indexOf(Math.min(...away)));
 }
-// News that was on screen and is scrolled past counts as seen, and is gone the next time the stream is drawn.
+// News whose title was on screen and that is scrolled past counts as seen, and is gone the next time the stream is drawn.
 const glimpsed = new Set();
 function passNews(nodes) {
   nodes.forEach((node, index) => {
-    const item = list[index], { top, bottom } = node.getBoundingClientRect(), { bottom: edge } = document.querySelector('.tabs').getBoundingClientRect();
+    const item = list[index], { bottom } = node.getBoundingClientRect(), { bottom: edge } = document.querySelector('.tabs').getBoundingClientRect(), title = node.querySelector('h2').getBoundingClientRect();
     if (!isNews(item) || stateOf(item) !== 'open') return;
-    if (top < innerHeight && bottom > edge) glimpsed.add(item.id);
+    if (title.top >= edge && title.bottom <= document.querySelector('footer').getBoundingClientRect().top) glimpsed.add(item.id);
     else if (bottom <= edge && glimpsed.has(item.id)) { lingering.add(item.id); say({ post: item.id, verdict: 'seen' }); }
   });
 }
@@ -634,6 +673,8 @@ function arrive(to) {
   $('feed').querySelectorAll('article').forEach((node, index) => node.setAttribute('aria-current', index === to));
   face();
 }
+const SHORT = 11;
+const short = (text) => (text.length > SHORT ? `${text.slice(0, SHORT).trim()}…` : text);
 // Turns to the thing in view: its clip runs, its model comes alive, and what is said from here is about it.
 let faced = {};
 function face() {
@@ -642,7 +683,7 @@ function face() {
   const view = large ? $('large-view') : root?.querySelector('[data-model]');
   if (view?.dataset.model) getStudio().then((it) => it.show(view.dataset.model, view)).catch(() => {});
   else studio?.then((it) => it.leave(), () => {});
-  if (!$('mic').classList.contains('on')) $('text').placeholder = current() && innerWidth > 860 ? `Say anything about “${(large?.item ?? current()).title}”` : 'Say anything';
+  if (!$('mic').classList.contains('on')) $('text').placeholder = current() && innerWidth > 860 ? `Say anything about “${(large?.item ?? current()).title}”` : current() ? `About ${short((large?.item ?? current()).title)}` : 'Say anything';
   if (isSame(faced, now) || !now.post) return;
   faced = now;
   split(now);
@@ -692,7 +733,7 @@ function makeZoom(view, media) {
   return near;
 }
 
-function together(on) { if ($('grid').hidden === !on) return; $('grid').hidden = !on; $('feed').hidden = $('ask').hidden = on; $('together').setAttribute('aria-pressed', on); menu(); if (on) { stop(); document.querySelectorAll('video, audio').forEach((one) => one.pause()); scrollTo({ top: 0, behavior: 'instant' }); } }
+function together(on) { if (!on) isDoneGrid = false; if ($('grid').hidden === !on) return; $('grid').hidden = !on; $('feed').hidden = $('ask').hidden = on; $('together').setAttribute('aria-pressed', on); menu(); if (on) { stop(); document.querySelectorAll('video, audio').forEach((one) => one.pause()); scrollTo({ top: 0, behavior: 'instant' }); } }
 $('together').onclick = () => { const on = $('grid').hidden; if (on) drawGrid(list); together(on); if (!on) go(at); };
 
 // A verdict is one tap. A good thing is done and goes to the archive, with one tap to take that back.
@@ -700,18 +741,19 @@ function judge(item, verdict, option) {
   say({ post: item.id, verdict, ...(option ? { option } : {}) });
   if (large) $('large').close();
   if (stateOf(item) === 'done') { clear(item); if (!isNews(item)) hostSays(`${item.title.replace(/\?$/, '')}: done.`, () => judge(item, 'open')); }
-  else if (verdict === 'open') { reopened = undefined; shown.delete(item.id); draw(list.includes(item) ? item.id : undefined); go(list.indexOf(item)); }
+  else if (verdict === 'open') { reopened = undefined; shown.delete(item.id); draw(list.includes(item) ? item : undefined); go(list.indexOf(item)); }
   else { lingering.add(item.id); hostSays('Sent back. Say why, if you like.'); }
   drawProjects(); drawState();
 }
 const comment = (about, text) => { if (text.trim()) say({ ...about, text: text.trim() }); };
 function say(what) {
   what.at ??= new Date().toISOString();
+  saidCount += 1;
   said.push(what);
   unsent.push(what);
   const item = list.find(({ id }) => id === what.post);
   if (item) mark(item);
-  if (item && !what.verdict && isAnswered(item)) { lingering.add(item.id); drawProjects(); }
+  if (item && !what.verdict && isQuestion(item)) { lingering.add(item.id); drawProjects(); }
   flush();
 }
 // What the server will never take gives way to what comes after it. Anything else is kept and tried again.
@@ -765,11 +807,11 @@ const model = async (change) => { const view = large ? $('large-view') : page()?
 const ORDERS = [
   [/^(?:go )?(?:to )?(?:the )?next(?: one| thing)?$|^go on$|^skip(?: it| this)?$/, () => goTo(at + 1)],
   [/^(?:go )?back$|^(?:the )?previous(?: one)?$/, () => goTo(at - 1)],
-  [/^(?:show (?:me )?|go to )?(?:all|every|all (?:of )?(?:the|my)) projects?$/, () => showProject()],
+  [/^(?:show (?:me )?|go to )?(?:all|every|all (?:of )?(?:the|my)) projects?$/, () => showProject(), true],
   [/^(?:show (?:me )?)?(?:everything|all of them|them all|all)(?: together| side by side| at once)?$|^all together$/, () => { $('large').close(); drawGrid(list); together(true); }],
   [/^(?:show (?:me )?)?(?:the )?(?:old|earlier|previous|before)(?: one| take| version)?$/, () => { if (current().before.length) showTake(current(), 1); else hostSays('This is the first take.'); }],
   [/^(?:show (?:me )?)?(?:the )?new(?: one| take| version)?$/, () => showTake(current(), 0)],
-  [/^undo$|^bring (?:it|that) back$/, () => { const last = said.findLast((one) => STATES[one.verdict] === 'done'), item = posts.find(({ id }) => id === last?.post); if (item) judge(item, 'open'); }],
+  [/^undo$|^bring (?:it|that) back$/, () => { const last = said.findLast((one) => ['good', 'pick', 'like'].includes(one.verdict) && lastOn(one.post) === one), item = posts.find(({ id }) => id === last?.post); if (item) judge(item, 'open'); }, true],
   [/^(?:play|present|start|go ahead|show me around)$/, () => { if (!playing) $('play').click(); }],
   [/^(?:stop|pause|wait|hold on)$/, () => stop()],
   [/^(?:none|none of (?:them|these)|make (?:me )?(?:three )?new ones)$/, () => { if (isChoice(current())) judge(current(), 'new'); }],
@@ -784,7 +826,7 @@ function obey(text) {
   const said = text.toLowerCase().replace(/[.!?]+$/, '').replace(/[’]/g, "'").replace(/,/g, '').trim();
   const asked = `${said} `.replace(FILLER, '').trim() || said;
   const seeking = asked.match(/^(?:show(?: me)?|open|go to|let me see|bring up|take me to) (.+)$/);
-  if (!list.length) return seeking ? find(seeking[1]) : false;
+  if (!current()) { const free = ORDERS.find(([shape, , needsNone]) => needsNone && shape.test(asked)); if (free) { free[1](); return true; } return seeking ? find(seeking[1]) : false; }
   const picks = asked.match(/^(?:i (?:want|like|pick|take) |pick |take )?(?:the )?(?:number |version )?(one|two|three|four|five|first|second|third|fourth|fifth|[1-9])(?: one)?$/);
   if (picks && isChoice(current())) { const option = NUMBERS[picks[1]] ?? Number(picks[1]); if (option <= current().media.length) { judge(current(), 'pick', option); return true; } }
   if (!isChoice(current()) && /^(?:(?:it |this |that )?(?:looks |is )?(?:good|great|fine|perfect)|(?:i )?like(?: it| this| that)?)$/.test(asked)) { judge(current(), isNews(current()) ? 'like' : 'good'); return true; }
@@ -794,6 +836,12 @@ function obey(text) {
 }
 function heard(about, text) {
   if (!text.trim() || obey(text)) return;
+  // With nothing on screen to talk about, the words are something new to ask for.
+  if (!about.post) {
+    const key = only ?? (projects.length === 1 ? projects[0].key : undefined);
+    if (key) askNew(key, text.trim()); else { $('wish').value = text.trim(); $('wish').oninput(); $('wish').focus(); hostSays('For which project? Pick one, and ask.'); }
+    return;
+  }
   comment(about, text);
   hostSays('Got it.');
 }
@@ -892,19 +940,24 @@ for (const by of ['wheel', 'touchmove']) addEventListener(by, stop, { passive: t
 
 let drawn = '';
 async function load() {
+  const asked = saidCount;
   const answer = await fetch('feed.json', { cache: 'no-cache' }).catch(() => undefined);
   // A key that was taken back opens nothing, so the page gives way to the one that asks for a key.
   if (answer?.status === 401 && !unsent.length) { location.reload(); return; }
   const text = answer?.ok ? await answer.text() : drawn;
+  // An answer from before the last word was said does not know it yet.
+  if (asked !== saidCount) return;
   if (!text || text === drawn) return;
   drawn = text;
   const feed = JSON.parse(text);
   const shape = () => [...projects.map(({ key, name }) => `${key} ${name}`), ...posts.map(({ id }) => id)].join();
   const before = shape();
-  posts = feed.posts;
+  // A post that did not change stays the same object, so its card stands untouched.
+  const known = new Map(posts.map((item) => [JSON.stringify(item), item]));
+  posts = feed.posts.map((item) => known.get(JSON.stringify(item)) ?? item);
   projects = feed.projects;
   if (!hosted && !unsent.length) said = feed.comments;
-  if (shape() !== before) draw(current()?.id); else refresh();
+  if (shape() !== before) draw(current()); else refresh();
 }
 await load();
 if (!drawn) draw();
@@ -914,6 +967,7 @@ if (hosted) {
     refresh();
   }); });
 } else setInterval(() => { if (!document.hidden && !playing && !busy() && !large) load(); }, REFRESH_MS);
+setInterval(() => { if (document.hidden) return; $('feed').querySelectorAll('article').forEach((node, index) => { if (list[index]) node.querySelector('.when').textContent = ago(list[index].at); }); drawState(); }, MINUTE_MS);
 findMic();
 }
 </script>

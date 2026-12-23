@@ -69,5 +69,6 @@ export const here = () => page.locator('article[aria-current=true] h2').textCont
 
 export const control = (name) => page.locator('#index button', { hasText: name });
 export const titles = () => page.locator('article h2').allTextContents();
-export const saidIn = (name) => spawnSync(process.execPath, [STUDIO, 'comments'], { cwd: join(folder, name), env: { ...process.env, STUDIO_HOME: join(folder, 'home'), STUDIO_MAILBOX: '' }, encoding: 'utf8' }).stdout;
+export const tellIn = (name, ...args) => spawnSync(process.execPath, [STUDIO, ...args], { cwd: join(folder, name), env: { ...process.env, STUDIO_HOME: join(folder, 'home'), STUDIO_MAILBOX: '' }, encoding: 'utf8' }).stdout;
 export const toView = (node) => node.evaluate((one) => one.scrollIntoView({ block: 'center', behavior: 'instant' }));
+export const saidIn = (name) => tellIn(name, 'comments');

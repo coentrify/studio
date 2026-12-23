@@ -21,7 +21,7 @@ const PAGE = fileURLToPath(new URL('./page/index.html', import.meta.url));
 const USAGE = `usage: studio post --title <text> --rung <still|sound|look-around|interaction|walkthrough> --media <file>... [--say <line>]... [--tag <kind>]... [--doubt <text>]... [--thing <name>] [--news | --waits]
        studio making --thing <name> [--title <text>] [--say <line>]... [--tag <kind>]
        studio next --thing <name> [--title <text>] [--say <line>]...
-       studio tell --title <text> [--say <line>]... [--thing <name>] [--waits]
+       studio tell --title <text> [--say <line>]... [--waits]
        studio link --title <name> [--to <address>]
        studio drop --thing <name>
        studio remove --thing <name> | --post <number>

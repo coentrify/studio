@@ -1,7 +1,8 @@
 // The stream in a browser, with two projects in it: what it holds, what works it off, and what stands beside it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { card, control, here, open, page, saidIn, say, section, titles, toView } from './browser.mjs';
+import { fileURLToPath } from 'node:url';
+import { card, control, here, open, page, saidIn, say, section, tellIn, titles, toView } from './browser.mjs';
 
 const INN = 'Inn';
 const BUTTON = 'Which order button?';
@@ -143,4 +144,86 @@ test('a word the server will never take gives way to the next, and is named', as
   await saved;
   assert.match(saidIn('Sample website'), /not good/);
   assert.equal(await page.locator('#send').textContent(), 'Send');
+});
+
+test('a question in words is answered in its own field, and once more after it was brought back', async () => {
+  tellIn('Sample website', 'tell', '--title', 'Which font?', '--waits');
+  const question = card('Which font?');
+  await question.waitFor();
+  const answer = async (text) => {
+    const saved = page.waitForResponse('**/comments');
+    await question.getByRole('textbox').fill(text);
+    await page.keyboard.press('Enter');
+    await saved;
+  };
+  await answer('The old one');
+  assert.match(saidIn('Sample website'), /Which font\?, .*: The old one/);
+  assert.equal(await control('All').locator('.count').textContent(), '6');
+  await question.getByRole('button', { name: 'Bring it back' }).click();
+  assert.equal(await control('All').locator('.count').textContent(), '7');
+  await answer('Serif');
+  assert.equal(await control('All').locator('.count').textContent(), '6');
+});
+
+test('while an agent posts, the card being read, its focus and the project picked for an ask stay', async () => {
+  await toView(card(INN));
+  await page.locator('#wish-for').evaluate((node) => { node.value = 'sample-website'; });
+  const button = card(INN).getByLabel('Needs work', { exact: true });
+  await button.focus();
+  const place = async () => Math.round((await card(INN).boundingBox()).y);
+  const before = await place();
+  await card(INN).evaluate((node) => { node.dataset.same = 'yes'; });
+  tellIn('Sample game', 'tell', '--title', 'The wind is softer');
+  await card('The wind is softer').waitFor({ state: 'attached' });
+  assert.equal(await place(), before);
+  assert.equal(await card(INN).getAttribute('data-same'), 'yes');
+  assert.equal(await button.evaluate((node) => node === document.activeElement), true);
+  assert.equal(await page.locator('#wish-for').inputValue(), 'sample-website');
+});
+
+test('undo steps back through what was liked, never through news scrolled past, also on an empty stream', async () => {
+  await judge('Five trees', 'Like');
+  await judge(INN, 'Like');
+  await say('undo');
+  assert.equal(await card(INN).count(), 1);
+  assert.equal(await card('Five trees').count(), 0);
+  await say('undo');
+  assert.equal(await card('Five trees').count(), 1);
+});
+
+test('words typed with nothing on screen are something new to ask for', async () => {
+  await page.locator('#tab-needs').click();
+  await control('Sample website').click();
+  await card(BUTTON).getByRole('button', { name: 'This one' }).click();
+  await judge(HOME, 'Like');
+  await page.getByText('All clear').waitFor();
+  await say('A page about the bread');
+  assert.match(saidIn('Sample website'), /a new ask, .*A page about the bread/);
+});
+
+test('news behind the bar at the bottom was never seen', async () => {
+  const bar = (await page.locator('footer').boundingBox()).y;
+  await page.evaluate((edge) => { const node = [...document.querySelectorAll('article')].find((one) => one.textContent.includes('Working on: Harbor wall')); scrollTo({ top: node.getBoundingClientRect().top + scrollY - edge + 10, behavior: 'instant' }); }, bar);
+  const requests = [];
+  page.on('request', (request) => { if (request.url().endsWith('/comments')) requests.push(request.postDataJSON()); });
+  await say('show me the home page');
+  assert.deepEqual(requests, []);
+});
+
+test('a new take of the thing being read takes its place under the eye', async () => {
+  await toView(card('Five trees'));
+  const top = async () => Math.round((await card('Five trees').boundingBox()).y);
+  const before = await top();
+  tellIn('Sample game', 'post', '--title', 'Five trees', '--rung', 'still', '--media', fileURLToPath(new URL('../example/media/home-page.jpg', import.meta.url)), '--thing', 'trees');
+  await card('Five trees').getByRole('button', { name: 'Before' }).waitFor();
+  assert.equal(await top(), before);
+});
+
+test('how long ago a thing was keeps up while no agent says anything', async () => {
+  await page.clock.install();
+  await page.reload();
+  await card(WALL).waitFor();
+  await page.clock.fastForward('03:00:00');
+  await section('Being made').getByText('3 hours in').waitFor();
+  assert.match(await card(WALL).locator('.by').textContent(), /3 hours ago/);
 });
