@@ -174,7 +174,7 @@ test('a done thing is brought back, and the feed names its project', async () =>
   await comment(port, { post: 'lamp-game/1', verdict: 'good' });
   assert.equal((await comment(port, { post: 'lamp-game/1', verdict: 'open' })).status, 201);
   assert.match(run('comments').output, /good\n.*not done yet, brought back/);
-  assert.deepEqual(JSON.parse((await call(port, '/feed.json')).text).projects, [{ key: 'lamp-game', name: 'Lamp game' }]);
+  assert.deepEqual(JSON.parse((await call(port, '/feed.json')).text).projects, [{ key: 'lamp-game', name: 'Lamp game', read: 2, links: [] }]);
 });
 
 test('one page holds every project, and a verdict goes back to the project it is about', async () => {
@@ -312,4 +312,35 @@ test('a clean finishes what an earlier one left halfway, and leaves a newer take
   isBroken = false;
   assert.deepEqual(await clean(store, 'game', 30), []);
   assert.deepEqual([...stored], ['3-1.png', '6-1.png']);
+});
+
+test('an agent tells what it makes, what comes next and what is new, and a link goes to the web alone', async () => {
+  assert.equal(run('making').status, 1);
+  assert.equal(run('tell').status, 1);
+  assert.equal(run('making', '--thing', 'wall', '--title', 'Harbor wall', '--say', 'The stones follow the inn.').status, 0);
+  assert.equal(run('next', '--thing', 'Fox').status, 0);
+  assert.equal(run('tell', '--title', 'May the inn have two floors?', '--waits').status, 0);
+  assert.equal(run('link', '--title', 'Wiki', '--to', 'https://example.com/old').status, 0);
+  assert.equal(run('link', '--title', 'Wiki', '--to', 'https://example.com/wiki').status, 0);
+  assert.equal(run('link', '--title', 'Trap', '--to', 'javascript:alert(1)').status, 1);
+  const port = await serve();
+  const feed = async () => JSON.parse((await call(port, '/feed.json')).text);
+  const { posts, projects: [{ links }] } = await feed();
+  assert.deepEqual(posts.map(({ kind, title, waits }) => [kind, title, waits]), [['making', 'Harbor wall', undefined], ['next', 'Fox', undefined], ['news', 'May the inn have two floors?', true]]);
+  assert.deepEqual(links, [{ title: 'Wiki', to: 'https://example.com/wiki' }]);
+  assert.equal(run('link', '--title', 'Wiki').status, 0);
+  assert.deepEqual((await feed()).projects[0].links, []);
+  post('Harbor wall', 'still', 'tree.png', '--thing', 'wall');
+  assert.deepEqual((await feed()).posts.find(({ thing }) => thing === 'wall').before, []);
+});
+
+test('something new is asked of a project, and a like or a look at news wakes no agent', async () => {
+  run('tell', '--title', 'The pages load faster');
+  const port = await serve();
+  assert.equal((await comment(port, { post: 'lamp-game/1', verdict: 'like' })).status, 201);
+  assert.equal((await comment(port, { post: 'lamp-game/0', verdict: 'good' })).status, 400);
+  assert.match(run('comments').output, /no new comments/);
+  assert.equal(JSON.parse((await call(port, '/feed.json')).text).projects[0].read, 1);
+  assert.equal((await comment(port, { post: 'lamp-game/0', text: 'Make me a fox' })).status, 201);
+  assert.match(run('comments').output, /^- a new ask, .* UTC: Make me a fox$/m);
 });

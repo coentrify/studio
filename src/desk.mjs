@@ -1,5 +1,5 @@
 // What an agent does with the things of one project, on whichever store holds them.
-import { doneAt, thingsOf } from './format.mjs';
+import { doneAt, isQuiet, NEW_ASK, thingsOf } from './format.mjs';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -75,11 +75,11 @@ export async function clean(store, project, days) {
 export async function readComments(store, project, isAll) {
   const { said, read } = await store.heard(project);
   if (!isAll && said <= read) {
-    return { comments: [], upTo: said };
+    return { comments: [], upTo: said, isBehind: false };
   }
   const every = await store.comments(project);
   const titles = await titlesOf(store, project);
-  return { comments: every.slice(isAll ? 0 : read).map((one) => ({ ...one, title: titles.get(one.post) })), upTo: every.length };
+  return { comments: every.slice(isAll ? 0 : read).filter((one) => !isQuiet(one)).map((one) => ({ ...one, title: titles.get(one.post) })), upTo: every.length, isBehind: every.length > read };
 }
 
 export async function readLooks(store, project) {
@@ -87,4 +87,4 @@ export async function readLooks(store, project) {
   return (await store.looks(project)).map((one) => ({ ...one, title: titles.get(one.post) }));
 }
 
-const titlesOf = async (store, project) => new Map((await store.records(project)).map(({ id, title }) => [id, title]));
+const titlesOf = async (store, project) => new Map([[NEW_ASK, 'something new'], ...(await store.records(project)).map(({ id, title }) => [id, title])]);

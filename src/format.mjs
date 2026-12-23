@@ -9,9 +9,19 @@ const VIDEOS = { '.mp4': 'video/mp4', '.webm': 'video/webm' };
 const SOUNDS = { '.mp3': 'audio/mpeg', '.wav': 'audio/wav' };
 const MODELS = { '.glb': 'model/gltf-binary' };
 const TYPES = { ...IMAGES, ...SOUNDS, ...VIDEOS, ...MODELS };
-const VERDICTS = { good: 'good', bad: 'not good', new: 'none of them, make new ones', pick: 'this one', off: 'wrong', fine: 'fine after all', open: 'not done yet, brought back' };
+const VERDICTS = { good: 'good', bad: 'not good', new: 'none of them, make new ones', pick: 'this one', off: 'wrong', fine: 'fine after all', open: 'not done yet, brought back', like: 'liked', seen: 'seen' };
 const DOUBT_VERDICTS = ['off', 'fine'];
-const DONE_VERDICTS = ['good', 'pick'];
+const DONE_VERDICTS = ['good', 'pick', 'like', 'seen'];
+// Verdicts on news, which ask nothing of an agent and never wake one.
+const QUIET_VERDICTS = ['like', 'seen'];
+export const NEWS = 'news';
+export const MAKING = 'making';
+export const NEXT = 'next';
+export const LINK = 'link';
+const NOTES = [NEWS, MAKING, NEXT, LINK];
+const TITLE_CAP = 200;
+// The place of what the director asks for that no post is about yet.
+export const NEW_ASK = 0;
 const COMMENT_CAP = 4000;
 const PROJECT_KEY = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const ADDRESS = /^([a-z0-9-]+)\/(\d+)$/;
@@ -41,7 +51,7 @@ const trimmed = (texts) => texts.map((text) => text.trim()).filter(Boolean);
 const isTexts = (value) => Array.isArray(value) && value.every((one) => typeof one === 'string');
 
 // A post as it is kept, or the reason it is not whole. The media is a list of file names, of which only the kind counts.
-export function parsePost({ title, rung, media, say = [], tags = [], doubts = [], thing }) {
+export function parsePost({ title, rung, media, say = [], tags = [], doubts = [], thing, isNews = false, waits = false }) {
   if (typeof title !== 'string' || !title.trim() || !rung || !isTexts(media) || !media.length) {
     return { error: 'a post needs a title, a rung and its media', isUsage: true };
   }
@@ -60,8 +70,29 @@ export function parsePost({ title, rung, media, say = [], tags = [], doubts = []
   if (rung === WALKTHROUGH && spoken.length === 0) {
     return { error: `a walkthrough is told as well as shown: give each line it says with --say ${RULE}` };
   }
-  return { post: { title: title.trim(), rung, say: spoken, tags: trimmed(tags), doubts: trimmed(doubts), thing } };
+  return { post: { title: title.trim(), rung, say: spoken, tags: trimmed(tags), doubts: trimmed(doubts), thing, ...(isNews === true ? { kind: NEWS } : {}), ...(waits === true ? { waits: true } : {}) } };
 }
+
+// What an agent tells without a thing to look at: news, what it is making, what comes next, or a link of the project.
+export function parseNote({ kind, title, thing, say = [], tags = [], waits = false, to }) {
+  if (!NOTES.includes(kind) || !isTexts(say) || !isTexts(tags) || [title, thing].some((text) => text !== undefined && (typeof text !== 'string' || !text.trim() || text.length > TITLE_CAP))) {
+    return { error: `a note has a title of at most ${TITLE_CAP} letters, and its lines and tags are text` };
+  }
+  if ([MAKING, NEXT].includes(kind) && thing === undefined) {
+    return { error: 'name the thing that is made or comes next' };
+  }
+  if ([NEWS, LINK].includes(kind) && title === undefined) {
+    return { error: 'news and links have a title' };
+  }
+  if (kind === LINK && !isWebAddress(to)) {
+    return { error: 'a link goes to a web address, http or https' };
+  }
+  const note = { kind, title: (title ?? thing).trim(), say: trimmed(say), tags: trimmed(tags), doubts: [] };
+  return { note: { ...note, thing: kind === LINK ? linkOf(note.title) : thing, ...(kind === LINK ? { to } : {}), ...(kind === NEWS && waits === true ? { waits: true } : {}) } };
+}
+export const linkOf = (title) => `link ${title.trim()}`;
+const isWebAddress = (text) => typeof text === 'string' && URL.canParse(text) && ['http:', 'https:'].includes(new URL(text).protocol);
+export const isQuiet = ({ verdict }) => QUIET_VERDICTS.includes(verdict);
 
 export const mediaNames = (id, media) => media.map((file, index) => `${id}-${index + 1}${extensionOf(file)}`);
 
@@ -103,7 +134,7 @@ export function thingsOf(records, comments) {
       const gone = earlier.findLast(({ removed }) => removed)?.id ?? 0;
       return {
         post: last,
-        before: earlier.filter(({ dropped, id }) => !dropped && id > gone).reverse(),
+        before: earlier.filter(({ dropped, id, media }) => !dropped && id > gone && media.length > 0).reverse(),
         said: earlier.flatMap(({ id }) => about.get(id) ?? []),
         comments: about.get(last.id) ?? [],
       };
@@ -111,7 +142,10 @@ export function thingsOf(records, comments) {
 }
 
 // When a thing was judged done, or nothing where it is still open.
-export function doneAt({ comments }) {
+export function doneAt({ post, comments }) {
+  if ([MAKING, NEXT, LINK].includes(post.kind)) {
+    return undefined;
+  }
   const last = comments.findLast(({ verdict, option }) => verdict !== undefined && !DOUBT_VERDICTS.includes(verdict) && (option === undefined || verdict === 'pick'));
   return DONE_VERDICTS.includes(last?.verdict) ? last.at : undefined;
 }
@@ -119,9 +153,9 @@ export function doneAt({ comments }) {
 // The feed the page reads: every project, and its things and comments by their address.
 export function feedOf(projects) {
   return {
-    projects: projects.map(({ key, name }) => ({ key, name })),
+    projects: projects.map(({ key, name, read, records }) => ({ key, name, read, links: thingsOf(records, []).filter(({ post }) => post.kind === LINK).map(({ post: { title, to } }) => ({ title, to })) })),
     posts: projects.flatMap(({ key, records, comments }) =>
-      thingsOf(records, comments).map(({ post, before, said }) => ({
+      thingsOf(records, comments).filter(({ post }) => post.kind !== LINK).map(({ post, before, said }) => ({
         ...post,
         ...placed(key, post),
         project: key,

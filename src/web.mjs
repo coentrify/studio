@@ -1,6 +1,6 @@
 // Answers a request for the page, its feed and its media, and takes what the director says. The server on this machine
 // and the online mailbox both answer through here, each with its own store.
-import { feedOf, isOptionOf, isProjectKey, parseAddress, parseComment, typeOf } from './format.mjs';
+import { feedOf, isOptionOf, isProjectKey, NEW_ASK, parseAddress, parseComment, typeOf } from './format.mjs';
 
 const BODY_CAP = 20_000;
 const RANGE = /^bytes=(\d+)-(\d*)$/;
@@ -72,7 +72,8 @@ async function take(request, store, isComment) {
   const body = await readJson(request);
   const address = parseAddress(body?.post);
   const isProject = address !== undefined && (await store.projects()).some(({ key }) => key === address.project);
-  const about = isProject ? (await store.records(address.project)).find(({ id, dropped }) => id === address.id && !dropped) : undefined;
+  const isNewAsk = isProject && isComment && address.id === NEW_ASK && typeof body.text === 'string' && body.verdict === undefined;
+  const about = isNewAsk ? { id: NEW_ASK, media: [], doubts: [] } : isProject ? (await store.records(address.project)).find(({ id, dropped }) => id === address.id && !dropped) : undefined;
   const says = about && (isComment ? parseComment(about, body) : isOptionOf(about, body.option) && { option: body.option });
   if (!says) {
     return json({ error: 'a comment needs a post, and some words or a verdict' }, 400);

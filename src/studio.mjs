@@ -12,13 +12,17 @@ import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { clean, drop, readComments, readLooks, Refusal, remove } from './desk.mjs';
 import { Exit } from './exit.mjs';
-import { feedOf, inWords, keyOf, parsePost } from './format.mjs';
+import { feedOf, inWords, keyOf, LINK, linkOf, MAKING, NEW_ASK, NEWS, NEXT, parseNote, parsePost } from './format.mjs';
 import { isHandedOver, Mailbox, Unreachable } from './mailbox.mjs';
 import { serve } from './serve.mjs';
 import { FolderStore } from './stores/folder.mjs';
 
 const PAGE = fileURLToPath(new URL('./page/index.html', import.meta.url));
-const USAGE = `usage: studio post --title <text> --rung <still|sound|look-around|interaction|walkthrough> --media <file>... [--say <line>]... [--tag <kind>]... [--doubt <text>]... [--thing <name>]
+const USAGE = `usage: studio post --title <text> --rung <still|sound|look-around|interaction|walkthrough> --media <file>... [--say <line>]... [--tag <kind>]... [--doubt <text>]... [--thing <name>] [--news | --waits]
+       studio making --thing <name> [--title <text>] [--say <line>]... [--tag <kind>]
+       studio next --thing <name> [--title <text>] [--say <line>]...
+       studio tell --title <text> [--say <line>]... [--thing <name>] [--waits]
+       studio link --title <name> [--to <address>]
        studio drop --thing <name>
        studio remove --thing <name> | --post <number>
        studio clean --days <number>
@@ -47,10 +51,11 @@ function folderDesk(folder) {
   const refuseEmpty = () => { throw new Refusal('this project has no posts'); };
   return {
     post: async (post, files) => store.addPost(folder, post, files),
+    tell: async (note) => store.addPost(folder, note, []),
     drop: (thing) => orNone(() => drop(store, project, thing), refuseEmpty),
     remove: (what) => orNone(() => remove(store, project, what), refuseEmpty),
     clean: (days) => orNone(() => clean(store, project, days), () => []),
-    comments: (isAll) => orNone(() => readComments(store, project, isAll), () => ({ comments: [], upTo: 0 })),
+    comments: (isAll) => orNone(() => readComments(store, project, isAll), () => ({ comments: [], upTo: 0, isBehind: false })),
     confirm: async (upTo) => orNone(() => store.markRead(project, upTo), () => {}),
     looks: () => orNone(() => readLooks(store, project), () => []),
   };
@@ -61,8 +66,8 @@ function mailboxDesk(folder) {
   return new Mailbox(process.env.STUDIO_MAILBOX, { key: keyOf(name), name });
 }
 
-async function post(desk, { title, rung, media = [], say, tag, doubt, thing }) {
-  const { error, isUsage, post: whole } = parsePost({ title, rung, media, say, tags: tag, doubts: doubt, thing });
+async function post(desk, { title, rung, media = [], say, tag, doubt, thing, news: isNews, waits }) {
+  const { error, isUsage, post: whole } = parsePost({ title, rung, media, say, tags: tag, doubts: doubt, thing, isNews, waits });
   if (error !== undefined) {
     refuse(isUsage ? `${error}\n${USAGE}` : error);
   }
@@ -71,6 +76,27 @@ async function post(desk, { title, rung, media = [], say, tag, doubt, thing }) {
     refuse(`${missing} does not exist`);
   }
   console.log(`studio: post ${await desk.post(whole, media)}, ${whole.title}`);
+}
+
+// Tells the director what an agent is making, what comes next, or any news. With --waits the work stands still until
+// the director answers.
+const tell = (kind) => async (desk, { title, thing, say, tag, waits, to }) => {
+  const { error, note } = parseNote({ kind, title, thing, say, tags: tag, waits, to });
+  if (error !== undefined) {
+    refuse(`${error}\n${USAGE}`);
+  }
+  await desk.tell(note);
+  console.log(`studio: told, ${note.title}`);
+};
+
+// A link without an address leaves the page.
+async function link(desk, values) {
+  if (values.to === undefined && values.title !== undefined) {
+    await desk.drop(linkOf(values.title));
+    console.log(`studio: the link ${values.title} is gone`);
+    return;
+  }
+  await tell(LINK)(desk, values);
 }
 
 async function printComments(desk, { all: isAll = false, wait: minutes }) {
@@ -82,17 +108,21 @@ async function printComments(desk, { all: isAll = false, wait: minutes }) {
     }
     throw error;
   });
-  let { comments, upTo } = await look();
+  let { comments, upTo, isBehind } = await look();
   while (comments.length === 0 && Date.now() < until) {
     await wait(Math.min(desk instanceof Mailbox ? MAILBOX_LOOK_MS : LOOK_MS, Math.max(0, until - Date.now())));
-    ({ comments, upTo } = await look());
+    if (isBehind) {
+      await desk.confirm(upTo);
+    }
+    ({ comments, upTo, isBehind } = await look());
   }
   for (const comment of comments) {
-    console.log(`- post ${comment.post}, ${comment.title}, ${comment.at.slice(0, 16).replace('T', ' ')} UTC: ${inWords(comment).replace(/\s+/g, ' ')}`);
+    console.log(`- ${comment.post === NEW_ASK ? 'a new ask' : `post ${comment.post}, ${comment.title}`}, ${comment.at.slice(0, 16).replace('T', ' ')} UTC: ${inWords(comment).replace(/\s+/g, ' ')}`);
   }
   if (comments.length === 0) {
     console.log(`studio: no ${isAll ? '' : 'new '}comments`);
-  } else {
+  }
+  if (isBehind) {
     await desk.confirm(upTo);
   }
 }
@@ -158,6 +188,10 @@ async function exportTo(folder) {
 
 const COMMANDS = {
   post,
+  making: tell(MAKING),
+  next: tell(NEXT),
+  tell: tell(NEWS),
+  link,
   drop: async (desk, { thing }) => {
     if (thing === undefined) {
       refuse(`name the thing to drop\n${USAGE}`);
@@ -187,7 +221,10 @@ function parse() {
         days: { type: 'string' },
         port: { type: 'string' },
         wait: { type: 'string' },
+        to: { type: 'string' },
         all: { type: 'boolean' },
+        news: { type: 'boolean' },
+        waits: { type: 'boolean' },
       },
     });
   } catch (error) {

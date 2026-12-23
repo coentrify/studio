@@ -8,6 +8,8 @@ How the first screen of Studio shows the whole mission. Each picture shows the s
 
 ## Round Two
 
+The sixth is picked, with held-up work on top and a like that works the news off.
+
 A stream in the middle, the projects and their links on the left, and the state of everything on the right. On a phone the sides are a tap away. The two forms differ in what the stream holds.
 
 ### 5

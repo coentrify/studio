@@ -30,7 +30,7 @@ beforeEach(async () => {
   folder = mkdtempSync(join(tmpdir(), 'studio-page-'));
   server = spawn(process.execPath, [START, '--port', '0', '--in', folder], { stdio: ['ignore', 'pipe', 'inherit'] });
   const line = await new Promise((resolve) => server.stdout.once('data', resolve));
-  await open(String(line).match(/http\S+/)[0], { viewport: { width: 1280, height: 800 } });
+  await open(String(line).match(/http\S+/)[0], { viewport: { width: 1440, height: 800 } });
 });
 afterEach(async () => {
   await page.context().close();
@@ -46,12 +46,12 @@ export async function open(url, options) {
   faults = [];
   page.on('pageerror', (error) => faults.push(error.message));
   await page.goto(url);
-  await page.waitForSelector('canvas.media');
+  await page.waitForSelector('article');
   await page.waitForTimeout(SETTLED);
 }
 
 export const card = (title) => page.locator('article', { has: page.getByRole('heading', { name: title, exact: true }) });
-export const folderOf = (name) => page.locator('#index details', { has: page.locator('summary', { hasText: name }) });
+export const section = (name) => page.locator('#state section', { has: page.locator('h2', { hasText: name }) });
 export const scrolled = () => page.evaluate(() => Math.round(scrollY));
 export const wheel = async (by, times) => {
   for (let turn = 0; turn < times; turn += 1) {
@@ -65,9 +65,9 @@ export const say = async (text) => {
   await page.keyboard.press('Enter');
   await page.waitForTimeout(SETTLED);
 };
-export const here = () => page.locator('#index [aria-current=true] .label').textContent();
+export const here = () => page.locator('article[aria-current=true] h2').textContent();
 
-export const control = (name) => page.locator('#projects button', { hasText: name });
+export const control = (name) => page.locator('#index button', { hasText: name });
 export const titles = () => page.locator('article h2').allTextContents();
 export const saidIn = (name) => spawnSync(process.execPath, [STUDIO, 'comments'], { cwd: join(folder, name), env: { ...process.env, STUDIO_HOME: join(folder, 'home'), STUDIO_MAILBOX: '' }, encoding: 'utf8' }).stdout;
 export const toView = (node) => node.evaluate((one) => one.scrollIntoView({ block: 'center', behavior: 'instant' }));

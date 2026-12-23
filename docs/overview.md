@@ -2,14 +2,31 @@
 
 What Studio does. The director only looks and reacts, and Studio works out where a reaction belongs.
 
+## The Stream
+
+The middle of the page is a stream to scroll through and work off, with every project in it.
+
+- The stream holds everything that happens, newest first: things to judge, and news such as work that started.
+- Work that stands still until the director answers is marked, and stands on top until then.
+- News leaves with a like, or by itself once it was scrolled past. One button at the end likes the rest of it.
+- A thing to judge stays until it has a verdict. Liked, it is done. Sent back, it leaves until its new take is there.
+- What was answered leaves only once it is off the screen or liked, so nothing moves under the eye.
+- A second tab holds what needs an answer alone, with how much that is.
+- An empty stream says that all is clear, and how much is being made.
+- A line on top asks a project for something new.
+
+## Beside The Stream
+
+- On the left stand the projects, each with a color of its own and how much of it needs the director, and the links of each, such as its wiki and its latest build.
+- A tap on a project shows it alone, and All brings the rest back.
+- On the right stands what is being made and since when, what was sent back, what comes next and what is done.
+- What was sent back or asked for says so until an agent heard it.
+- On a smaller screen both sides are a tap away, and the stream has the whole width.
+
 ## All Projects
 
-- The page holds every project on this machine: All first, one feed with what there is to judge from each, and then each project alone.
-- A control at the top changes between them. With one project there is no control.
-- In All, each card and each folder on the left shows its project, by name and by a color of its own. Alone, the control says it.
-- A project joins with its first post. One whose folder is gone is left out, and is back once the folder is.
+- The page holds every project on this machine. A project joins with its first post. One whose folder is gone is left out, and is back once the folder is.
 - A verdict goes back to the project it is about, so each project's agent reads only its own.
-- The things of a project stand together, the project with the newest thing first.
 
 ## The Mailbox
 
@@ -21,8 +38,7 @@ What Studio does. The director only looks and reacts, and Studio works out where
 
 ## The Page
 
-- The project stands on the left: a folder per tag, the things in it, and an archive of what is done. The thing on screen is lit up in it, and a tap goes to any of them. On a phone it slides in from a button.
-- The things to judge stand under each other in the same order, and scroll the way any page does. The page moves by itself only for an order, a tap on the left, or Play.
+- The page moves by itself only for an order, a tap on the side, or Play.
 - Overview lays everything side by side.
 - A card reads from the top: the title or the question, one line about it, the thing itself large, and the buttons.
 - A 3D model turns by dragging, from under it to on top, and does what it can do, such as open its door, with a tap.
@@ -32,8 +48,9 @@ What Studio does. The director only looks and reacts, and Studio works out where
 
 ## Judging
 
-- A thumbs up is one tap. The thing is done, leaves the page and goes to the archive, with an undo beside the host. In the archive it is still there to look at and to bring back.
-- A thumbs down keeps the thing on the page, marked as being redone, until its new take comes.
+- Like is one tap. The thing is done and leaves the stream, with an undo that covers no other button. Among what is done it is still there to look at and to bring back.
+- Needs Work sends the thing back, and the reason can be said while it is still on the screen.
+- A question in words alone is answered in words.
 - Versions of one picture or model stand in a row under a large one. A tap shows a version large, and This One picks it. Sounds stand below each other, each with its own button.
 - None, Make New Ones turns down all of them.
 - The maker's own doubts stand under a thing as short lines, the likeliest flaw first. A tap on one says it is wrong, and a second tap takes that back.
@@ -98,8 +115,13 @@ What Studio does. The director only looks and reacts, and Studio works out where
 - A word the server will never take gives way to the next, and the page says so.
 - The setup makes only what is missing.
 - In a browser, the wheel scrolls the page over a model the pointer only rests on, and zooms one the pointer was moved onto.
-- In a browser, a good thing goes to the archive and comes back, a version is picked with one button, and an order is told from a remark.
-- In a browser, All holds every project with a name and a color each, the control shows one alone, and a reload stays there.
+- In a browser, a liked thing goes to what is done and comes back, a version is picked with one button, and an order is told from a remark.
+- In a browser, the stream holds everything with held-up work on top, one project stands alone, and a reload stays there.
+- In a browser, news leaves with a like or once it is scrolled past, and wakes no agent.
+- In a browser, a thing sent back leaves until its new take, and the page says whether an agent heard it.
+- In a browser, the answer to one thing never covers the buttons of the next, on a desktop and a phone.
+- In a browser, something new is asked of one project and stands beside the stream until it is heard.
+- A link that goes anywhere but the web refuses.
 - In a browser, an order names a project, all of them, or a thing of another project.
-- On a phone, the control and the cards stay within the screen.
+- On a phone, the stream stays within the screen, and both sides open with a tap.
 - In a browser, every icon stands in the middle of its button.

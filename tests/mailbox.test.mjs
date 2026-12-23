@@ -98,7 +98,7 @@ test('an agent posts, the director judges in a browser, the agent hears it, and 
     assert.equal(await page.locator('article').count(), 3);
     await page.waitForFunction(() => { const picture = document.querySelector('article img'); return picture.complete && picture.naturalWidth > 0; });
     const saved = page.waitForResponse('**/comments');
-    await oak.getByLabel('Not good', { exact: true }).click();
+    await oak.getByLabel('Needs work', { exact: true }).click();
     assert.equal((await saved).status(), 201);
     key('remove', 'phone');
     await page.getByLabel('Your key').waitFor();

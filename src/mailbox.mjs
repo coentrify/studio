@@ -69,6 +69,10 @@ export class Mailbox {
     return id;
   }
 
+  async tell(note) {
+    return (await this.#call('POST', 'tell', { value: note })).id;
+  }
+
   drop(thing) {
     return this.#call('POST', 'drop', { value: { thing } });
   }

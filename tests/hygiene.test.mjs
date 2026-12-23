@@ -8,7 +8,7 @@ import { reached } from '../scripts/reached-checks.mjs';
 const ROOT = new URL('../', import.meta.url);
 const FIXED_WAIT = /\bwaitForTimeout\(/g;
 // The fixed waits each browser suite still has. The list only shrinks (Time In A Browser Case).
-const FIXED_WAITS = { 'browser.mjs': 4, 'page.test.mjs': 2 };
+const FIXED_WAITS = { 'browser.mjs': 4, 'page.test.mjs': 1 };
 
 const read = (path) => readFileSync(new URL(path, ROOT), 'utf8');
 

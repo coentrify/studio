@@ -30,7 +30,7 @@ export class CloudflareStore {
 
   // A project is there once a post of it shows.
   async projects() {
-    const { results } = await this.#run('SELECT key, name FROM projects WHERE EXISTS (SELECT 1 FROM records WHERE project = key AND is_shown = 1) ORDER BY number').all();
+    const { results } = await this.#run('SELECT key, name, read FROM projects WHERE EXISTS (SELECT 1 FROM records WHERE project = key AND is_shown = 1) ORDER BY number').all();
     return results;
   }
 
@@ -116,7 +116,7 @@ export class CloudflareStore {
   }
 
   async markRead(project, count) {
-    await this.#run('UPDATE projects SET read = MAX(read, MIN(said, ?)) WHERE key = ?', count, project).run();
+    await this.#change(this.#run('UPDATE projects SET read = MAX(read, MIN(said, ?)) WHERE key = ?', count, project));
   }
 
   async stored() {

@@ -1,6 +1,6 @@
 // The calls an agent makes on the online mailbox, each on one project.
 import { clean, drop, readComments, readLooks, Refusal, remove } from './desk.mjs';
-import { isProjectKey, parsePost, typeOf } from './format.mjs';
+import { isProjectKey, parseNote, parsePost, typeOf } from './format.mjs';
 import { json, readJson } from './web.mjs';
 
 const POST_CAP = 100_000;
@@ -18,6 +18,16 @@ async function begin({ store, project, name }, { media, ...fields }) {
     throw new Refusal(error ?? `a post holds at most ${MEDIA_COUNT_CAP} files`);
   }
   return store.begin(project, name, post, media);
+}
+
+async function tell({ store, project, name }, value) {
+  const { error, note } = parseNote(value);
+  if (error !== undefined) {
+    throw new Refusal(error);
+  }
+  const { id } = await store.begin(project, name, note, []);
+  await store.show(project, id);
+  return { id };
 }
 
 async function show({ store, project }, id) {
@@ -59,6 +69,7 @@ async function cleanUp({ store, project }, { days }) {
 const isText = (value) => typeof value === 'string' && value !== '';
 const CALLS = {
   posts: begin,
+  tell,
   drop: ({ store, project }, { thing }) => {
     if (!isText(thing)) {
       throw new Refusal('a drop names a thing');

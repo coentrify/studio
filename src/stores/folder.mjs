@@ -96,11 +96,11 @@ export class FolderStore {
   }
 
   async all() {
-    return Promise.all((await this.projects()).map(async (project) => ({ ...project, records: await this.records(project.key), comments: await this.comments(project.key) })));
+    return Promise.all((await this.projects()).map(async (project) => ({ ...project, read: (await this.heard(project.key)).read, records: await this.records(project.key), comments: await this.comments(project.key) })));
   }
 
   async version() {
-    return (await this.projects()).map(({ key }) => [key, ...[RECORDS, COMMENTS].map((file) => stamp(this.#path(key, file)))].join(':')).join('/') || 'none';
+    return (await this.projects()).map(({ key }) => [key, ...[RECORDS, COMMENTS, READ].map((file) => stamp(this.#path(key, file)))].join(':')).join('/') || 'none';
   }
 
   async records(project) {
